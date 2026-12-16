@@ -150,3 +150,46 @@ def test_conferencia_bomba_e_diesel(pg):
 def test_equipamento_mensal(pg):
     linha = pg.val("select sum(uso)||'|'||sum(litros) from public.vw_equipamento_mensal where codigo = 'GER-USINA'")
     assert linha == "165.4|5543.00"
+
+
+# ------------------------------------------------------------------ Fase 4
+def test_planejamento_previsto_x_produzido(pg):
+    assert pg.val("select sum(previsto_t) from public.planejamento where data = '2026-07-01'") == "3410.00"
+    linha = pg.val("select sum(previsto_t)||'|'||sum(produzido_t) from public.vw_previsto_produzido_mensal where mes = '2026-10-01' and previsto_t is not null")
+    prev, prod = linha.split("|")
+    assert prev == "6444.00" and float(prod) > 0
+
+
+def test_custo_mensal_proporcional_no_primeiro_mes(pg):
+    # usina começou em 18/07: equipamentos e fixos de julho = 14/31 do mês
+    fator, equip = pg.val("select fator_mes||'|'||custo_equipamentos_rs from public.vw_custo_usina_mensal where mes = '2026-07-01'").split("|")
+    assert fator == "0.4516"
+    assert float(equip) == pytest.approx(161300 * 14 / 31, abs=0.01)
+    assert pg.val("select fator_mes from public.vw_custo_usina_mensal where mes = '2026-08-01'") == "1.0000"
+    assert pg.val("select custo_fixos_rs from public.vw_custo_usina_mensal where mes = '2026-08-01'") == "35438.00"
+
+
+def test_saldo_cap_cliente_pelas_nfs(pg):
+    forn, saldo = pg.val("select cap_fornecido_t||'|'||saldo_cap_t from public.vw_saldo_cap_cliente_nf where codigo = '#02'").split("|")
+    assert forn == "647.91"
+    assert float(saldo) < 0
+
+
+def test_alertas(pg):
+    tipos = dict(l.split("|") for l in pg.val("select tipo, count(*) from public.vw_alertas group by tipo").splitlines())
+    assert int(tipos["estoque"]) >= 3          # CAP, brita 12 e filler negativos
+    assert int(tipos["saldo_cap_cliente"]) >= 1
+    assert int(tipos["dia_sem_lancamento"]) > 0
+    assert "Tanque" not in str(tipos)           # saldo mínimo do tanque ainda [a preencher]
+
+
+def test_custo_traco(pg):
+    assert pg.val("select count(*) from public.vw_custo_traco") == "5"
+    assert pg.val("select custo_rs_t_cadastro from public.vw_custo_traco where codigo = 'CAP5070'") == "291.21"
+
+
+def test_custo_mensal_bate_com_o_front(pg):
+    """Mesmo número no banco (vw_custo_usina_mensal) e no app (src/lib/gestao.ts → financeiro)."""
+    esperado = {"2026-07-01": 679419.19, "2026-08-01": 1035189.41, "2026-10-01": 1006207.68}
+    for mes, v in esperado.items():
+        assert float(pg.val(f"select custo_total_rs from public.vw_custo_usina_mensal where mes = '{mes}'")) == pytest.approx(v, abs=1.0)

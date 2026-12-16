@@ -107,6 +107,17 @@ export interface NFLida {
   aviso?: string;
 }
 
+// ------------------------------------------------------------------ Fase 4
+export interface TracoComponente { material: string; componente: string; pct: number; consumo_t_t: number }
+export interface PrecoMaterial { material: string; fornecedor: string; inicio: string; preco_un: number }
+export interface ContaCap { data: string; cliente_codigo: string; cap_t: number; credito_rs_t: number | null; documento: string }
+export interface Planejamento { mes: string; cliente_codigo: string | null; orgao: string | null; cidade: string | null; previsto_t: number }
+export interface CustoFixo { descricao: string; valor_mensal: number; inicio: string }
+export interface Config {
+  carreta_cap_t: number | null; carreta_bpf_l: number | null; carrada_agregado_t: number;
+  peso_min_t: number; peso_max_t: number; dias_estoque_alerta: number; saldo_min_tanque_l: number | null;
+}
+
 export interface Dados {
   usinas: Usina[];
   clientes: Cliente[];
@@ -123,4 +134,12 @@ export interface Dados {
   entradas_combustivel?: EntradaComb[];
   abastecimentos?: Abastecimento[];
   horimetros?: Horimetro[];
+  traco_componentes?: TracoComponente[];
+  traco_extra?: { diesel_l_t: number; densidade_massa: number; faixa: string; vigencia_inicio: string };
+  precos_material?: PrecoMaterial[];
+  conta_cap?: ContaCap[];
+  planejamento?: Planejamento[];
+  custos_fixos?: CustoFixo[];
+  custo_equipamentos_mensal?: number;
+  config?: Config;
 }

@@ -227,6 +227,13 @@ with meses as (
     from public.abastecimentos a
    where a.destino_obra is null or a.destino_obra ilike '%usina%'
    group by a.usina_id, date_trunc('month', a.data)
+), inicio as (          -- início da operação da usina (1ª saída válida): custos mensais do 1º mês são proporcionais
+  select usina_id, min(data) as inicio from public.vw_saidas_validas group by usina_id
+), fator as (
+  select m.usina_id, m.mes,
+         least(1, greatest(0, ((m.mes + interval '1 month')::date - greatest(m.mes, coalesce(ii.inicio, m.mes)))::numeric
+               / ((m.mes + interval '1 month')::date - m.mes))) as fator
+    from meses m left join inicio ii on ii.usina_id = m.usina_id
 ), equip as (
   select usina_id, sum(coalesce(custo_mensal, 0)) as custo_equip_rs
     from public.equipamentos where ativo group by usina_id
@@ -243,12 +250,13 @@ select m.usina_id, m.mes, m.producao_t,
        round(coalesce(dc.deducao_rs, 0), 2) as deducao_cap_cliente_rs,
        round(coalesce(d.litros, 0), 0) as diesel_usina_l,
        round(coalesce(d.litros * pd.preco_medio_l, 0), 2) as custo_diesel_rs,
-       round(coalesce(eq.custo_equip_rs, 0), 2) as custo_equipamentos_rs,
-       round(coalesce(fx.custo_fixo_rs, 0), 2) as custo_fixos_rs,
+       round(ft.fator, 4) as fator_mes,
+       round(coalesce(eq.custo_equip_rs, 0) * ft.fator, 2) as custo_equipamentos_rs,
+       round(coalesce(fx.custo_fixo_rs, 0) * ft.fator, 2) as custo_fixos_rs,
        round(coalesce(i.custo_insumos_rs, 0) - coalesce(dc.deducao_rs, 0) + coalesce(d.litros * pd.preco_medio_l, 0)
-             + coalesce(eq.custo_equip_rs, 0) + coalesce(fx.custo_fixo_rs, 0), 2) as custo_total_rs,
+             + (coalesce(eq.custo_equip_rs, 0) + coalesce(fx.custo_fixo_rs, 0)) * ft.fator, 2) as custo_total_rs,
        round((coalesce(i.custo_insumos_rs, 0) - coalesce(dc.deducao_rs, 0) + coalesce(d.litros * pd.preco_medio_l, 0)
-             + coalesce(eq.custo_equip_rs, 0) + coalesce(fx.custo_fixo_rs, 0)) / nullif(m.producao_t, 0), 2) as custo_rs_t,
+             + (coalesce(eq.custo_equip_rs, 0) + coalesce(fx.custo_fixo_rs, 0)) * ft.fator) / nullif(m.producao_t, 0), 2) as custo_rs_t,
        round((coalesce(i.custo_insumos_rs, 0) - coalesce(dc.deducao_rs, 0)) / nullif(m.producao_t, 0), 2) as custo_insumos_rs_t
   from meses m
   left join insumos i on i.usina_id = m.usina_id and i.mes = m.mes
@@ -256,6 +264,7 @@ select m.usina_id, m.mes, m.producao_t,
   left join preco_diesel pd on pd.usina_id = m.usina_id
   left join equip eq on eq.usina_id = m.usina_id
   left join fixos fx on fx.usina_id = m.usina_id and fx.mes = m.mes
+  left join fator ft on ft.usina_id = m.usina_id and ft.mes = m.mes
   left join deducao_cap dc on dc.usina_id = m.usina_id and dc.mes = m.mes;
 
 create or replace view public.vw_margem_mensal with (security_invoker = true) as

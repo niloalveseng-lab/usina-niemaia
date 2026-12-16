@@ -64,3 +64,15 @@ Também com #REF! na aba PREÇO: usinagem c/ CAP, usinagem s/ CAP, aplicação e
 | Horímetros após 05/09/2026 | A aba CONTROLE_EQP parou em 05/09 | Retomar lançamento diário pelo app |
 | Compra de filler | Sem NF de entrada na planilha | NFs de cal/filler |
 | BPF 16/12/2026 | Consumo de 2.272,90 l lançado em 16/12 | Confirmar se a data está certa |
+
+## (f) Fase 4 – traço, clientes, planejamento e financeiro
+| Item | Situação | O que preciso |
+|---|---|---|
+| Preço R$/t por cliente de out a dez/2026 | Só AL Teixeira, CSR e Ideal têm preço legível (até 30/09). Receita de out–dez sai parcial e a margem fica em branco | Tabela de preços por cliente e vigência (lança na tela Clientes) |
+| Previsto mensal | A planilha só tem planejamento que bate com julho (3.410 t) e outubro (6.444 t). Abas SETEMBRO e "set" não batem com nenhum mês | Previsto de ago, set, nov e dez (e jan/2027) por cliente |
+| Taxa da conta de CAP do cliente | Pelas NFs a CSR recebeu 647,91 t e consumiu 707,52 t (taxa real 4,66%): saldo −59,61 t. A C.C da planilha mostra −647,03 t | Qual taxa vale (real, 4,76% ou traço 5,10%) e se todas as NFs de CAP com tomador cliente entram |
+| Capacidade das carretas | Usei CAP 37 t e BPF 15.000 l (aba SUPRIMENTOS) e carrada de 16 t | Confirmar |
+| Custos fixos mensais | Folha R$ 24.563,00, alimentação R$ 9.800,00, alojamento R$ 1.075,00 (aba CUSTOS, só julho preenchido; usado como fixo a partir de 07/2026) | Confirmar valores e vigência |
+| Preço e capacidade do filler | Sem NF; custo do filler fica fora do custo do traço | NF de compra e capacidade do silo |
+| Inventário físico | [a preencher] | Contagem física (ver item e) |
+

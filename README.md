@@ -114,7 +114,18 @@ Conferir a tabela de preços e o câmbio vigentes antes de ativar.
 Banco (`20261216000400_fase3.sql`): `vw_estoque_diario`, `vw_abastecimento_conferencia`, `vw_preco_medio_diesel`, `vw_diesel_mensal`, `vw_equipamento_mensal`.
 Edge Function `ler-nf` (mesma base da `ler-ficha`, código comum em `supabase/functions/_shared/leitura.ts`): lê DANFE em PDF ou foto e casa cada item com o cadastro de materiais. Deploy: `supabase functions deploy ler-nf`.
 
+## Fase 4 – Traço, clientes, planejamento, financeiro e alertas
+
+| Tela | O que faz |
+|---|---|
+| Traço | Composição vigente (faixa C), consumo real × traço por mês com desvio (amarelo acima de 10%), custo do traço por tonelada pelo custo médio do estoque e pelos preços de cadastro |
+| Clientes | Fornecimento por cliente, preço vigente, histórico de preços com edição por vigência e conta corrente de CAP (CAP pelas NFs de tomador cliente − t de CBUQ × taxa escolhida: real, 4,76% da planilha ou traço) |
+| Planejamento | Previsto por cliente no mês (editável), curva acumulada previsto × produzido (dias de segunda a sábado) e necessidade de suprimentos para as t que faltam usinar, já descontando o estoque, em carretas e carradas |
+| Financeiro | Receita, custo por grupo, custo R$/t e margem por mês. 1º mês proporcional aos dias desde a 1ª saída. CAP fornecido por cliente é abatido do custo. Sem preço, a margem não aparece |
+| Sino (cabeçalho) | Alertas: estoque negativo/baixo, saldo de CAP de cliente negativo, taxa de CAP fora do traço, tanque baixo, peso de carga fora da faixa, nota fora de sequência e dias sem lançamento (opcional) |
+
+Banco (`20261216000500_fase4.sql`): `vw_custo_traco`, `vw_saldo_cap_cliente_nf`, `vw_previsto_produzido_mensal`, `vw_alertas`. `vw_custo_usina_mensal` ganhou rateio do 1º mês (`fator_mes`). O gatilho de entrada de estoque deixa o custo **nulo** quando a NF não tem valor, em vez de zero (zero puxava o custo médio para baixo). Banco e tela dão o mesmo custo mensal (teste `test_custo_mensal_bate_com_o_front`).
+
 ## Próximas fases
-4. Traço, conta de CAP, planejamento/suprimentos, financeiro, alertas.
 5. Hero com vídeo, ilustração da usina, relatórios PDF/Excel, PWA offline, deploy.
 6. Endpoint/exportações para o site de gestão de obras (`vw_cbuq_por_obra`, `vw_custo_usina_mensal`).

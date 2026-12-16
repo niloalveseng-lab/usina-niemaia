@@ -151,6 +151,7 @@ class Resultado:
     abastecimentos: list = field(default_factory=list)
     horimetros: list = field(default_factory=list)
     conta_cap: list = field(default_factory=list)
+    planejamento: list = field(default_factory=list)
     veiculos: list = field(default_factory=list)
     ficha: list = field(default_factory=list)
     divergencias: list = field(default_factory=list)
@@ -583,6 +584,42 @@ def ler_conta_cap(wb, r: Resultado):
               + "; ".join(f"{c} {br(t)} t" for c, t in outros.items()) + " – criar conta de CAP para eles?")
 
 
+def ler_planejamento(wb, r: Resultado):
+    """Abas PLANEJ MENSAL: previsto mensal por cliente. Só entra a aba cujo total PRODUZIDO bate com a produção do mês
+    (os títulos das abas estão desatualizados); as demais viram divergência."""
+    prod_mes = defaultdict(float)
+    for s in r.saidas:
+        prod_mes[s["data"].strftime("%Y-%m")] += s["peso_t"]
+    nomes = {"NIEMAIA (PREF. SOUSA/PB)": "#04", "PREF. SOUSA/PB": "#08", "CSR - CONSTRUTORA": "#02", "IDEAL INFRA. E MONT.": "#03",
+             "A L TEIXEIRA": "#01", "NIEMAIA (PJ 035/2026)": "#06", "CLC": "#07", "HARAS CARTAXO": "#05", "FENIX": "#09"}
+    vistos = set()
+    for nome in [n for n in wb.sheetnames if n.upper().startswith("PLANEJ MENSAL")]:
+        ws = wb[nome]
+        linhas, produzido = [], None
+        for i, row in enumerate(ws.iter_rows(min_row=1, max_row=40, max_col=5, values_only=True), start=1):
+            if row[3] == "PREVISTO" and num(row[4]):
+                a, b = str(row[0] or "").strip().upper(), str(row[1] or "").strip().upper()
+                cod = nomes.get(a) or nomes.get(b) or ("#04" if "NIEMAIA" in a and "SOUSA" in b else None)
+                linhas.append(dict(cliente=cod, orgao=limpo(row[1]), cidade=limpo(row[2]), previsto_t=num(row[4]), linha=i, texto=a))
+            if isinstance(row[0], str) and row[0].startswith("QUANT. TOTAL (TON) PRODUZIDA"):
+                produzido = num(row[4])
+        mes = next((m for m, t in prod_mes.items() if produzido is not None and abs(t - produzido) < 0.5), None)
+        if mes is None:
+            itens = "; ".join(f"{l['texto']} {br(l['previsto_t'])} t" for l in linhas)
+            r.div("PLANEJ_MES_INDEFINIDO", "alerta", nome, None,
+                  f"Total produzido da aba ({br(produzido)} t) não bate com nenhum mês – previsto não importado ({itens}).")
+            continue
+        for l in linhas:
+            k = (mes, l["cliente"] or l["texto"])
+            if k in vistos:
+                continue
+            vistos.add(k)
+            if not l["cliente"]:
+                r.div("PLANEJ_CLIENTE", "alerta", nome, l["linha"], f"Cliente {l['texto']!r} sem código – entra sem cliente")
+            r.planejamento.append(dict(mes=mes, **l))
+    r.contagens["PLANEJ MENSAL (previsto)"] = len(r.planejamento)
+
+
 def ler_precos(wb, r: Resultado):
     ws = wb["CADASTROS"]
     refs = 0
@@ -734,6 +771,11 @@ def gerar_sql(r: Resultado, arquivo: str, sha: str) -> str:
           f"{q(c['credito'])}, {q(c['documento'])})" for c in r.conta_cap],
          "on conflict (usina_id, cliente_id, data, documento) do nothing")
 
+    # planejamento mensal (previsto no 1º dia do mês)
+    lote("insert into public.planejamento (usina_id, cliente_id, orgao, cidade, data, previsto_t) values",
+         [f"({U}, (select id from public.clientes where codigo = {q(p['cliente'])}), {q(p['orgao'])}, {q(p['cidade'])}, "
+          f"{q(p['mes'] + '-01')}, {q(p['previsto_t'])})" for p in r.planejamento], "on conflict do nothing")
+
     # divergências desta importação
     if n_div:
         lote("insert into public.divergencias_importacao (usina_id, importacao_id, codigo, severidade, aba, linha, descricao) values",
@@ -809,6 +851,7 @@ def processar(planilha: Path, ficha: Path | None) -> Resultado:
     ler_equipamentos(wb, r)
     ler_conta_cap(wb, r)
     ler_precos(wb, r)
+    ler_planejamento(wb, r)
     if ficha:
         ler_ficha(ficha, r)
     return r

@@ -146,3 +146,15 @@ select u.id, 'Tanque diesel – usina', m.id, null, 0, '2026-07-01'
   from public.usinas u, public.materiais m
  where u.codigo = 2 and m.codigo = 'DIESEL'
 on conflict (usina_id, nome) do nothing;
+
+-- ------------------------------------------------------------ Fase 4
+-- capacidade das carretas: aba SUPRIMENTOS ("CARRETA DE CAP C/ 37 TON", BPF 15 t = 15.000 l) – confirmar com o Felipe
+update public.configuracoes set capacidade_carreta_cap_t = 37, capacidade_carreta_bpf_l = 15000
+ where usina_id = (select id from public.usinas where codigo = 2) and capacidade_carreta_cap_t is null;
+
+-- custos fixos mensais (aba CUSTOS): equipe operacional (folha total, sem nomes) e alimentação/alojamento
+with u as (select id from public.usinas where codigo = 2)
+insert into public.custos_fixos (usina_id, descricao, valor_mensal, vigencia_inicio)
+select u.id, v.descr, v.valor, '2026-07-01'::date
+  from u, (values ('EQUIPE OPERACIONAL (folha)', 24563.00), ('ALIMENTAÇÃO', 9800.00), ('ALOJAMENTO (água, luz e internet)', 1075.00)) as v(descr, valor)
+on conflict (usina_id, descricao, vigencia_inicio) do nothing;

@@ -522,14 +522,15 @@ begin
     insert into public.movimentos_estoque (usina_id, data, material_id, tipo, quantidade, custo_unitario, documento, recebimento_id)
     values (new.usina_id, new.data, new.material_id, 'entrada', new.quantidade,
             -- material fornecido por cliente não entra no custo médio da NIEMAIA (custo null)
+            -- sem valor do produto (nem preço) = custo desconhecido (null), para não puxar a média para baixo
             case when new.cliente_fornecedor_id is null and new.quantidade > 0 then
-              (coalesce(new.valor_produto, new.quantidade * new.preco_unitario, 0) + coalesce(new.frete_total,0)) / new.quantidade end,
+              (coalesce(nullif(new.valor_produto, 0), new.quantidade * new.preco_unitario) + coalesce(new.frete_total,0)) / new.quantidade end,
             'NF ' || new.nf, new.id);
   elsif tg_op = 'UPDATE' then
     update public.movimentos_estoque
        set data = new.data, material_id = new.material_id, quantidade = new.quantidade,
            custo_unitario = case when new.cliente_fornecedor_id is null then
-             (coalesce(new.valor_produto, new.quantidade * new.preco_unitario, 0) + coalesce(new.frete_total,0)) / new.quantidade end,
+             (coalesce(nullif(new.valor_produto, 0), new.quantidade * new.preco_unitario) + coalesce(new.frete_total,0)) / new.quantidade end,
            documento = 'NF ' || new.nf
      where recebimento_id = new.id;
   end if;

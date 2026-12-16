@@ -37,6 +37,20 @@ EQUIPAMENTOS = [  # custo mensal da aba CADASTROS (seed.sql); medidor: h = horí
     ("BT-SKY2H34", "Caçamba bitruck SKY-2H34", True, None, "km"), ("BT-QFL5H41", "Caçamba bitruck QFL-5H41", True, None, "km"),
 ]
 
+TRACO = [  # aba TRAÇO APARECIDA JULHO (seed.sql)
+    ("BRITA19", "Brita 19", 11.40, 0.108), ("BRITA12", "Cascalhinho 3/8\"", 34.10, 0.324),
+    ("PO_PEDRA", "Pó de pedra", 48.45, 0.460), ("FILLER", "Filler", 0.95, 0.009), ("CAP5070", "CAP 50/70", 5.10, 0.051),
+]
+PRECOS_MATERIAL = [  # aba CADASTROS jul/26 (seed.sql)
+    ("CAP5070", "CBAA - FORTALEZA", 5710.00), ("ECODOPE", "CBAA - FORTALEZA", 950.00), ("BPF", "[a preencher]", 3.59),
+    ("RR2C", "[a preencher]", 4107.00), ("DIESEL", "POSTO PAPA-LEGUAS-AP", 6.89), ("BRITA19", "JÁ BRITA/BRITA JÁ", 80.29),
+    ("BRITA12", "JÁ BRITA/BRITA JÁ", 82.71), ("PO_PEDRA", "JÁ BRITA/BRITA JÁ", 27.05),
+]
+CUSTOS_FIXOS = [  # aba CUSTOS (seed.sql) – folha só no total, sem nomes
+    ("EQUIPE OPERACIONAL (folha)", 24563.00), ("ALIMENTAÇÃO", 9800.00), ("ALOJAMENTO (água, luz e internet)", 1075.00),
+]
+EQUIPAMENTOS_FIXOS = 161300.0  # soma do custo mensal dos equipamentos cadastrados (usina 120.000 + geradores, pá, laboratório, veículo)
+
 
 def main():
     if len(sys.argv) < 2:
@@ -93,12 +107,23 @@ def main():
         tanque=r.resumo["tanque"],
         saidas=saidas,
         insumos=sorted(insumos.values(), key=lambda x: x["data"]),
+        custo_equipamentos_mensal=EQUIPAMENTOS_FIXOS,
         materiais=[dict(codigo=c, nome=n, unidade=u, grupo=g) for c, n, u, g in MATERIAIS],
         equipamentos=[dict(codigo=c, descricao=d, proprio=p, custo_mensal=v, medidor=m) for c, d, p, v, m in EQUIPAMENTOS],
         recebimentos=receb,
         entradas_combustivel=entradas,
         abastecimentos=abast,
         horimetros=horim,
+        traco_componentes=[dict(material=m, componente=c, pct=p, consumo_t_t=k) for m, c, p, k in TRACO],
+        traco_extra=dict(diesel_l_t=4.15, densidade_massa=2.374, faixa="C (DNIT)", vigencia_inicio="2026-07-01"),
+        precos_material=[dict(material=m, fornecedor=f, inicio="2026-07-01", preco_un=v) for m, f, v in PRECOS_MATERIAL],
+        conta_cap=[dict(data=c["data"].isoformat(), cliente_codigo=c["cliente"], cap_t=c["cap_t"], credito_rs_t=c["credito"],
+                        documento=c["documento"]) for c in r.conta_cap],
+        planejamento=[dict(mes=p["mes"], cliente_codigo=p["cliente"], orgao=p["orgao"], cidade=p["cidade"], previsto_t=p["previsto_t"])
+                      for p in r.planejamento],
+        custos_fixos=[dict(descricao=d, valor_mensal=v, inicio="2026-07-01") for d, v in CUSTOS_FIXOS],
+        config=dict(carreta_cap_t=37, carreta_bpf_l=15000, carrada_agregado_t=16, peso_min_t=5, peso_max_t=40, dias_estoque_alerta=5,
+                    saldo_min_tanque_l=None),
         ficha_exemplo=dict(data="2026-12-16", imagem="/demo/ficha-2026-12-16.jpg", linhas=ficha),
     )
     (out / "dados.json").write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")

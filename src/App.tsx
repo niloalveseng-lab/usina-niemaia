@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Factory, Gauge, Truck, AlertTriangle, Loader2, Boxes, FileInput, Fuel, Cog } from "lucide-react";
+import { Factory, Gauge, Truck, AlertTriangle, Loader2, Boxes, FileInput, Fuel, Cog, FlaskConical, Users, CalendarRange, Wallet } from "lucide-react";
+import Sino from "./components/Sino";
 import { FiltroCtx } from "./lib/contexto";
 import { useDados } from "./lib/useDados";
 import { modoDemo } from "./lib/supabase";
@@ -12,6 +13,10 @@ const Estoque = lazy(() => import("./pages/Estoque"));
 const Recebimentos = lazy(() => import("./pages/Recebimentos"));
 const Combustivel = lazy(() => import("./pages/Combustivel"));
 const Equipamentos = lazy(() => import("./pages/Equipamentos"));
+const Traco = lazy(() => import("./pages/Traco"));
+const Clientes = lazy(() => import("./pages/Clientes"));
+const Planejamento = lazy(() => import("./pages/Planejamento"));
+const Financeiro = lazy(() => import("./pages/Financeiro"));
 
 const NAV = [
   { to: "/", rotulo: "Painel", icone: Gauge },
@@ -21,6 +26,10 @@ const NAV = [
   { to: "/recebimentos", rotulo: "Recebimentos", icone: FileInput },
   { to: "/combustivel", rotulo: "Combustível", icone: Fuel },
   { to: "/equipamentos", rotulo: "Equipamentos", icone: Cog },
+  { to: "/traco", rotulo: "Traço", icone: FlaskConical },
+  { to: "/clientes", rotulo: "Clientes", icone: Users },
+  { to: "/planejamento", rotulo: "Planejamento", icone: CalendarRange },
+  { to: "/financeiro", rotulo: "Financeiro", icone: Wallet },
 ];
 
 export default function App() {
@@ -77,10 +86,12 @@ export default function App() {
           </select>
           <input type="date" aria-label="Data de referência" className="campo !w-auto" value={dataRef} onChange={(e) => setData(e.target.value)} />
           {modoDemo && (
-            <span className="ml-auto rounded-full border border-sinal/30 bg-sinal/10 px-3 py-1 text-[11px] font-semibold text-sinal">
+            <span className="ml-auto hidden rounded-full border border-sinal/30 bg-sinal/10 px-3 py-1 text-[11px] font-semibold text-sinal sm:inline">
               Modo demonstração · dados da planilha UAQ.002
             </span>
           )}
+          {modoDemo && <span className="ml-auto rounded-full border border-sinal/30 bg-sinal/10 px-2 py-1 text-[10px] font-semibold text-sinal sm:hidden">Demo</span>}
+          <div className={modoDemo ? "sm:ml-0" : "ml-auto"}>{data && dataRef && <Sino dados={data} dataRef={dataRef} />}</div>
         </header>
 
         <main className="px-4 pb-28 pt-6 lg:px-8 lg:pb-10">
@@ -102,6 +113,10 @@ export default function App() {
                   <Route path="/recebimentos" element={<Recebimentos dados={data} />} />
                   <Route path="/combustivel" element={<Combustivel dados={data} />} />
                   <Route path="/equipamentos" element={<Equipamentos dados={data} />} />
+                  <Route path="/traco" element={<Traco dados={data} />} />
+                  <Route path="/clientes" element={<Clientes dados={data} />} />
+                  <Route path="/planejamento" element={<Planejamento dados={data} />} />
+                  <Route path="/financeiro" element={<Financeiro dados={data} />} />
                 </Routes>
                 </Suspense>
               </motion.div>

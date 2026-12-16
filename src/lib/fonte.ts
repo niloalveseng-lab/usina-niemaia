@@ -1,6 +1,6 @@
 // Fonte de dados: Supabase (produção) ou modo demonstração (JSON local gerado da planilha UAQ.002).
 import { supabase } from "./supabase";
-import type { Abastecimento, Dados, EntradaComb, FichaLida, Horimetro, LinhaLida, NFLida, Recebimento, Saida } from "./tipos";
+import type { Abastecimento, Dados, EntradaComb, FichaLida, Horimetro, LinhaLida, NFLida, Planejamento, Preco, Recebimento, Saida } from "./tipos";
 import { chaveNF } from "./estoque";
 
 const CHAVE_LOCAL = "usina-niemaia:demo:saidas";
@@ -8,7 +8,7 @@ const CHAVE_LOCAL = "usina-niemaia:demo:saidas";
 export interface ResultadoGravacao { gravadas: number; repetidas: string[] }
 
 /** Coleções da Fase 3 gravadas pelo app */
-export interface Colecoes { recebimentos: Recebimento; entradas_combustivel: EntradaComb; abastecimentos: Abastecimento; horimetros: Horimetro }
+export interface Colecoes { recebimentos: Recebimento; entradas_combustivel: EntradaComb; abastecimentos: Abastecimento; horimetros: Horimetro; planejamento: Planejamento; precos: Preco }
 export type NomeColecao = keyof Colecoes;
 
 export interface Fonte {
@@ -25,6 +25,8 @@ export const CHAVES: { [K in NomeColecao]: (x: Colecoes[K]) => string } = {
   entradas_combustivel: (e) => `${e.fornecedor.trim().toUpperCase()}|${e.nf}`,
   abastecimentos: (a) => `${a.data}|${a.hora ?? "00:00"}|${a.equipamento}|${a.bomba_ini ?? -1}`,
   horimetros: (h) => `${h.data}|${h.equipamento}`,
+  planejamento: (p) => `${p.mes}|${p.cliente_codigo ?? ""}`,
+  precos: (p) => `${p.cliente_codigo}|${p.inicio}`,
 };
 const chaveLocal = (c: NomeColecao) => `usina-niemaia:demo:${c}`;
 const lerLocal = <T,>(c: string): T[] => JSON.parse(localStorage.getItem(c) ?? "[]");
@@ -41,6 +43,14 @@ const demo: Fonte = {
     d.entradas_combustivel = [...(d.entradas_combustivel ?? []), ...lerLocal<EntradaComb>(chaveLocal("entradas_combustivel"))];
     d.abastecimentos = [...(d.abastecimentos ?? []), ...lerLocal<Abastecimento>(chaveLocal("abastecimentos"))];
     d.horimetros = [...(d.horimetros ?? []), ...lerLocal<Horimetro>(chaveLocal("horimetros"))];
+    // preços lançados no app substituem o da mesma vigência
+    const pr = lerLocal<Preco>(chaveLocal("precos"));
+    const kp = new Set(pr.map(CHAVES.precos));
+    d.precos = [...d.precos.filter((p) => !kp.has(CHAVES.precos(p))), ...pr];
+    // planejamento: o lançado no app substitui o da planilha (mesmo mês e cliente)
+    const plan = lerLocal<Planejamento>(chaveLocal("planejamento"));
+    const k = new Set(plan.map(CHAVES.planejamento));
+    d.planejamento = [...(d.planejamento ?? []).filter((p) => !k.has(CHAVES.planejamento(p))), ...plan];
     return d;
   },
   async gravarSaidas(linhas) {
@@ -59,6 +69,13 @@ const demo: Fonte = {
     return { ...d.ficha_exemplo, imagem: `${import.meta.env.BASE_URL}${d.ficha_exemplo.imagem.replace(/^\//, "")}` };
   },
   async gravar(colecao, itens) {
+    if (colecao === "planejamento" || colecao === "precos") { // substitui o registro com a mesma chave
+      const ch = CHAVES[colecao] as (x: unknown) => string;
+      const ks = new Set((itens as unknown[]).map(ch));
+      const atual = lerLocal<unknown>(chaveLocal(colecao)).filter((p) => !ks.has(ch(p)));
+      localStorage.setItem(chaveLocal(colecao), JSON.stringify([...atual, ...itens]));
+      return { gravadas: itens.length, repetidas: [] };
+    }
     const d = await this.carregar();
     const chave = CHAVES[colecao] as (x: unknown) => string;
     const existentes = new Set(((d[colecao] ?? []) as unknown[]).map(chave));
@@ -110,6 +127,16 @@ const remoto: Fonte = {
       sb.from("horimetros").select("data, inicial, final, litros:litros_abastecidos, parado:dia_parado, motivo:motivo_parada, equipamentos(codigo)").order("data").range(0, 99999),
     ]);
     for (const r of [mat, eqp, rec, ent, ab, hor]) if (r.error) throw new Error(r.error.message);
+    const [tc, tx, pm, cc, pl, cf, cfgR] = await Promise.all([
+      sb.from("tracos_componentes").select("componente, pct, consumo_t_t, materiais(codigo)"),
+      sb.from("tracos").select("diesel_l_t, densidade_massa, faixa, vigencia_inicio").order("vigencia_inicio", { ascending: false }).limit(1),
+      sb.from("precos_material").select("fornecedor, preco_un, inicio:vigencia_inicio, materiais(codigo)").order("vigencia_inicio"),
+      sb.from("conta_cap_cliente").select("data, cap_t:cap_fornecido_t, credito_rs_t, documento, clientes(codigo)"),
+      sb.from("planejamento").select("data, orgao, cidade, previsto_t, clientes(codigo)"),
+      sb.from("custos_fixos").select("descricao, valor_mensal, inicio:vigencia_inicio"),
+      sb.from("configuracoes").select("*").limit(1),
+    ]);
+    const c0 = cfgR.data?.[0];
     const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
     for (const r of [cli, vei, sai, us]) if (r.error) throw new Error(r.error.message);
     const cod = (x: unknown) => (x as { codigo?: string } | null)?.codigo ?? null;
@@ -132,6 +159,15 @@ const remoto: Fonte = {
       abastecimentos: (ab.data ?? []).map((a) => ({ ...a, hora: a.hora?.slice(0, 5) ?? null, litros: Number(a.litros),
         horimetro: n(a.horimetro), bomba_ini: n(a.bomba_ini), bomba_fim: n(a.bomba_fim), equipamento: a.equipamento ?? "[sem equipamento]" })),
       horimetros: (hor.data ?? []).map((h) => ({ ...h, equipamento: cod(h.equipamentos)!, inicial: n(h.inicial), final: n(h.final), litros: n(h.litros) })),
+      traco_componentes: (tc.data ?? []).map((c) => ({ material: cod(c.materiais)!, componente: c.componente, pct: Number(c.pct), consumo_t_t: Number(c.consumo_t_t) })),
+      traco_extra: tx.data?.[0] ? { ...tx.data[0], diesel_l_t: Number(tx.data[0].diesel_l_t), densidade_massa: Number(tx.data[0].densidade_massa) } : undefined,
+      precos_material: (pm.data ?? []).filter((p) => p.preco_un !== null).map((p) => ({ material: cod(p.materiais)!, fornecedor: p.fornecedor, inicio: p.inicio, preco_un: Number(p.preco_un) })),
+      conta_cap: (cc.data ?? []).map((c) => ({ data: c.data, cliente_codigo: cod(c.clientes)!, cap_t: Number(c.cap_t), credito_rs_t: n(c.credito_rs_t), documento: c.documento })),
+      planejamento: (pl.data ?? []).map((p) => ({ mes: p.data.slice(0, 7), cliente_codigo: cod(p.clientes), orgao: p.orgao, cidade: p.cidade, previsto_t: Number(p.previsto_t) })),
+      custos_fixos: (cf.data ?? []).map((f) => ({ ...f, valor_mensal: Number(f.valor_mensal) })),
+      custo_equipamentos_mensal: (eqp.data ?? []).reduce((a, e) => a + (n(e.custo_mensal) ?? 0), 0),
+      config: c0 ? { carreta_cap_t: n(c0.capacidade_carreta_cap_t), carreta_bpf_l: n(c0.capacidade_carreta_bpf_l), carrada_agregado_t: 16,
+        peso_min_t: Number(c0.peso_min_t), peso_max_t: Number(c0.peso_max_t), dias_estoque_alerta: Number(c0.dias_estoque_alerta), saldo_min_tanque_l: n(c0.saldo_min_tanque_l) } : undefined,
       traco: { ...(tr.data?.[0] ?? { nome: "[a preencher]", teor_cap_pct: 5.1, bpf_l_t: 7.06 }), tolerancia_pp: 0.3 },
     } as Dados;
   },
@@ -169,6 +205,29 @@ const remoto: Fonte = {
   async gravar(colecao, itens) {
     const sb = supabase!;
     const uid = await usinaId();
+    if (colecao === "planejamento") {
+      const { data: cl } = await sb.from("clientes").select("id, codigo");
+      const id = new Map((cl ?? []).map((c) => [c.codigo, c.id]));
+      for (const p of itens as Planejamento[]) {
+        const cid = p.cliente_codigo ? id.get(p.cliente_codigo) ?? null : null;
+        let del = sb.from("planejamento").delete().eq("usina_id", uid).eq("data", `${p.mes}-01`);
+        del = cid ? del.eq("cliente_id", cid) : del.is("cliente_id", null);
+        const r1 = await del;
+        if (r1.error) throw new Error(r1.error.message);
+        const r2 = await sb.from("planejamento").insert({ usina_id: uid, cliente_id: cid, orgao: p.orgao, cidade: p.cidade, data: `${p.mes}-01`, previsto_t: p.previsto_t });
+        if (r2.error) throw new Error(r2.error.message);
+      }
+      return { gravadas: itens.length, repetidas: [] };
+    }
+    if (colecao === "precos") {
+      const { data: cl } = await sb.from("clientes").select("id, codigo");
+      const id = new Map((cl ?? []).map((c) => [c.codigo, c.id]));
+      const linhas = (itens as Preco[]).map((p) => ({ usina_id: uid, cliente_id: id.get(p.cliente_codigo), tipo: "usinagem",
+        vigencia_inicio: p.inicio, vigencia_fim: p.fim, preco_t: p.preco_t }));
+      const { error } = await sb.from("precos_cliente").upsert(linhas, { onConflict: "usina_id,cliente_id,tipo,vigencia_inicio" });
+      if (error) throw new Error(`Não foi possível gravar o preço: ${error.message}`);
+      return { gravadas: linhas.length, repetidas: [] };
+    }
     const chave = CHAVES[colecao] as (x: unknown) => string;
     const atuais = (await this.carregar())[colecao] as unknown[] | undefined;
     const existentes = new Set((atuais ?? []).map(chave));
