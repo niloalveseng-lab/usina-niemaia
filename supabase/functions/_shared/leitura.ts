@@ -42,7 +42,10 @@ export async function prepararLeitura(req: Request): Promise<Contexto | Response
     return resp(400, { erro: "Caminho do arquivo inválido" });
 
   // cliente com o JWT do usuário → RLS vale para storage e tabelas
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: auth } },
+    db: { schema: Deno.env.get("USINA_SCHEMA") ?? "public" }, // "usina" quando o projeto é compartilhado
+  }) as unknown as SupabaseClient;
   const { data: u } = await sb.auth.getUser();
   if (!u?.user) return resp(401, { erro: "Sessão inválida" });
 

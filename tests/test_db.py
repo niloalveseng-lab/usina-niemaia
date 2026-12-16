@@ -193,3 +193,17 @@ def test_custo_mensal_bate_com_o_front(pg):
     esperado = {"2026-07-01": 679419.19, "2026-08-01": 1035189.41, "2026-10-01": 1006207.68}
     for mes, v in esperado.items():
         assert float(pg.val(f"select custo_total_rs from public.vw_custo_usina_mensal where mes = '{mes}'")) == pytest.approx(v, abs=1.0)
+
+
+def test_instalacao_isolada_nao_mexe_no_public(pg):
+    """Com USINA_SCHEMA, o app vive em usina/usina_app e o public (site das obras) fica como estava."""
+    import os
+    if not os.environ.get("USINA_SCHEMA"):
+        import pytest
+        pytest.skip("só na instalação isolada")
+    tabelas = pg.val("select string_agg(tablename, ',' order by tablename) from pg_tables where schemaname = 'public'", transformar=False)
+    assert tabelas == "abastecimentos,auditoria,clientes_obras,equipamentos,materiais,perfis"
+    assert pg.val("select count(*) from public.equipamentos", transformar=False) == "1"
+    assert pg.val("select count(*) from pg_views where schemaname = 'public'", transformar=False) == "0"
+    assert pg.val("select count(*) from pg_proc where pronamespace = 'public'::regnamespace", transformar=False) == "1"  # só handle_new_user
+    assert float(pg.val("select sum(peso_t) from usina.saidas_cbuq where numero_nota not like 'FICHA%'", transformar=False) or 0) > 25000

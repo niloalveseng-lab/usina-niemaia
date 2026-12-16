@@ -18,6 +18,8 @@ sys.path.insert(0, str(RAIZ / "scripts"))
 XLSX = Path(os.environ.get("UAQ_XLSX", RAIZ / "data" / "raw" / "CONTROLE DE USINA - UAQ.002.xlsx"))
 FICHA = RAIZ / "data" / "ficha_2026-12-16.csv"
 TEST_PG = os.environ.get("TEST_PG")
+# USINA_SCHEMA=usina roda tudo na instalação isolada (schemas usina/usina_app) ao lado de um "public" de outro sistema
+SCHEMA = os.environ.get("USINA_SCHEMA")
 DB = "usina_pytest"
 
 
@@ -38,8 +40,15 @@ class Pg:
     def __init__(self, conninfo):
         self.conninfo = conninfo
 
-    def run(self, sql=None, file=None, db=DB, check=True):
+    def run(self, sql=None, file=None, db=DB, check=True, transformar=True):
         cmd = ["psql", f"{self.conninfo} dbname={db}", "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", "-F", "|"]
+        if SCHEMA and transformar and db == DB:
+            from schema_isolado import transformar as tr
+            import tempfile
+            txt = tr(Path(file).read_text(encoding="utf-8") if file else sql, SCHEMA, f"{SCHEMA}_app")
+            with tempfile.NamedTemporaryFile("w", suffix=".sql", delete=False, encoding="utf-8") as t:
+                t.write(txt)
+            file = t.name
         cmd += ["-f", str(file)] if file else ["-c", sql]
         p = subprocess.run(cmd, capture_output=True, text=True)
         if check and p.returncode != 0:
@@ -64,7 +73,11 @@ def pg(tmp_path_factory, planilha):
     pg = Pg(TEST_PG)
     pg.run(f"drop database if exists {DB}", db="postgres")
     pg.run(f"create database {DB}", db="postgres")
-    pg.run(file=RAIZ / "tests" / "sql" / "00_supabase_stub.sql")
+    pg.run(file=RAIZ / "tests" / "sql" / "00_supabase_stub.sql", transformar=False)
+    if SCHEMA:
+        from schema_isolado import cabecalho
+        pg.run(file=RAIZ / "tests" / "sql" / "01_outro_sistema_public.sql", transformar=False)
+        pg.run(cabecalho(SCHEMA, f"{SCHEMA}_app"), transformar=False)
     for f in sorted((RAIZ / "supabase" / "migrations").glob("*.sql")):
         pg.run(file=f)
     pg.run(file=RAIZ / "supabase" / "seed.sql")
