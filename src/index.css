@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-asfalto-950: #121417;
+  --color-asfalto-900: #1c1f23;
+  --color-asfalto-800: #25292e;
+  --color-asfalto-700: #31363c;
+  --color-asfalto-600: #454b53;
+  --color-asfalto-400: #8a929c;
+  --color-asfalto-200: #c9ced4;
+  --color-laranja: #f95414;
+  --color-laranja-claro: #ff7a3d;
+  --color-sinal: #ffc629;
+  --color-ok: #3ccf91;
+  --color-erro: #ff5c5c;
+}
+
+html { color-scheme: dark; }
+body { @apply bg-asfalto-950 text-asfalto-200 antialiased; font-feature-settings: "tnum" 1, "lnum" 1; }
+.num { font-variant-numeric: tabular-nums; }
+.card { @apply rounded-2xl border border-white/5 bg-asfalto-900/80 shadow-[0_1px_0_rgba(255,255,255,0.03)_inset]; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[.98] disabled:opacity-40; }
+.btn-primario { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[.98] disabled:opacity-40 bg-laranja text-white hover:bg-laranja-claro; }
+.btn-sec { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[.98] disabled:opacity-40 border border-white/10 bg-asfalto-800 text-asfalto-200 hover:bg-asfalto-700; }
+.campo { @apply w-full rounded-lg border border-white/10 bg-asfalto-950 px-3 py-2 text-sm text-white outline-none focus:border-laranja; }
+.rotulo { @apply text-[11px] font-semibold uppercase tracking-wider text-asfalto-400; }
+
+/* textura de asfalto sutil */
+.textura {
+  background-image: radial-gradient(rgba(255,255,255,.035) 1px, transparent 1px), radial-gradient(rgba(0,0,0,.25) 1px, transparent 1px);
+  background-size: 7px 7px, 11px 11px; background-position: 0 0, 3px 5px;
+}
+
+@keyframes girar-faixas { to { stroke-dashoffset: -40; } }
+@keyframes vapor { 0% { transform: translateY(0) scale(.6); opacity: 0 } 25% { opacity: .55 } 100% { transform: translateY(-46px) scale(1.6); opacity: 0 } }
+@keyframes esteira { to { stroke-dashoffset: -24; } }
+.anim-tambor { animation: girar-faixas 1.2s linear infinite; }
+.anim-vapor { animation: vapor 3.2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.anim-esteira { animation: esteira .9s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-tambor, .anim-vapor, .anim-esteira { animation: none; }
+}
+
+@media print {
+  body { background: #fff; color: #000; }
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
+}
+.print-only { display: none; }

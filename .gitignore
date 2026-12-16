@@ -10,3 +10,6 @@ __pycache__/
 node_modules/
 supabase/.temp/
 supabase/.branches/
+public/demo/
+dist/
+*.tsbuildinfo

@@ -1,0 +1,112 @@
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import { Factory, Gauge, Truck, AlertTriangle, Loader2 } from "lucide-react";
+import { FiltroCtx } from "./lib/contexto";
+import { useDados } from "./lib/useDados";
+import { modoDemo } from "./lib/supabase";
+const Painel = lazy(() => import("./pages/Painel"));
+const Expedicao = lazy(() => import("./pages/Expedicao"));
+const Producao = lazy(() => import("./pages/Producao"));
+
+const NAV = [
+  { to: "/", rotulo: "Painel", icone: Gauge },
+  { to: "/expedicao", rotulo: "Expedição", icone: Truck },
+  { to: "/producao", rotulo: "Produção", icone: Factory },
+];
+
+export default function App() {
+  const { data, isLoading, error } = useDados();
+  const [usina, setUsina] = useState<number | "todas">(2);
+  const [dataRef, setData] = useState<string>("");
+  const loc = useLocation();
+
+  // data de referência = último dia com saída aprovada
+  useEffect(() => {
+    if (data && !dataRef) {
+      const ult = data.saidas.filter((s) => s.status === "aprovado").map((s) => s.data).sort().at(-1);
+      setData(ult ?? new Date().toISOString().slice(0, 10));
+    }
+  }, [data, dataRef]);
+
+  const filtro = useMemo(() => ({ usina, data: dataRef, setUsina, setData }), [usina, dataRef]);
+
+  return (
+    <FiltroCtx.Provider value={filtro}>
+      <div className="min-h-dvh lg:pl-60">
+        {/* lateral (desktop) */}
+        <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-white/5 bg-asfalto-900 lg:flex">
+          <div className="flex items-center gap-3 px-5 py-6">
+            <img src={`${import.meta.env.BASE_URL}brand/niemaia-mark.png`} alt="NIEMAIA" className="h-9 w-auto" />
+            <div className="leading-tight">
+              <div className="text-sm font-extrabold tracking-[.18em] text-white">USINA</div>
+              <div className="text-[11px] font-semibold tracking-[.3em] text-laranja">NIEMAIA</div>
+            </div>
+          </div>
+          <nav className="mt-2 flex flex-col gap-1 px-3">
+            {NAV.map(({ to, rotulo, icone: I }) => (
+              <NavLink key={to} to={to} end={to === "/"}
+                className={({ isActive }) => `relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${isActive ? "text-white" : "text-asfalto-400 hover:text-white"}`}>
+                {({ isActive }) => (<>
+                  {isActive && <motion.span layoutId="nav-ativo" className="absolute inset-0 rounded-xl bg-white/[.06] ring-1 ring-laranja/40" />}
+                  <I size={18} className={`relative ${isActive ? "text-laranja" : ""}`} /><span className="relative">{rotulo}</span>
+                </>)}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="mt-auto p-5 text-[11px] text-asfalto-400">
+            Gestor: Eng. Felipe<br />NIEMAIA Construções Ltda
+          </div>
+        </aside>
+
+        {/* topo */}
+        <header className="no-print sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b border-white/5 bg-asfalto-950/85 px-4 py-3 backdrop-blur lg:px-8">
+          <img src={`${import.meta.env.BASE_URL}brand/niemaia-mark.png`} alt="" className="h-7 lg:hidden" />
+          <select aria-label="Usina" className="campo !w-auto max-w-xs font-semibold" value={usina}
+            onChange={(e) => setUsina(e.target.value === "todas" ? "todas" : Number(e.target.value))}>
+            <option value="todas">Todas as usinas</option>
+            {data?.usinas.map((u) => <option key={u.codigo} value={u.codigo}>{u.nome}</option>)}
+          </select>
+          <input type="date" aria-label="Data de referência" className="campo !w-auto" value={dataRef} onChange={(e) => setData(e.target.value)} />
+          {modoDemo && (
+            <span className="ml-auto rounded-full border border-sinal/30 bg-sinal/10 px-3 py-1 text-[11px] font-semibold text-sinal">
+              Modo demonstração · dados da planilha UAQ.002
+            </span>
+          )}
+        </header>
+
+        <main className="px-4 pb-28 pt-6 lg:px-8 lg:pb-10">
+          {isLoading && <div className="flex items-center gap-2 text-asfalto-400"><Loader2 className="animate-spin" size={18} /> Carregando dados…</div>}
+          {error && (
+            <div className="card flex items-start gap-3 border-erro/30 p-5 text-sm">
+              <AlertTriangle className="text-erro" /> <div><b className="text-white">Não foi possível carregar os dados.</b><br />{(error as Error).message}</div>
+            </div>
+          )}
+          {data && dataRef && (
+            <AnimatePresence mode="wait">
+              <motion.div key={loc.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }}>
+                <Suspense fallback={<div className="flex items-center gap-2 text-asfalto-400"><Loader2 className="animate-spin" size={18} /> Abrindo…</div>}>
+                <Routes location={loc}>
+                  <Route path="/" element={<Painel dados={data} />} />
+                  <Route path="/expedicao" element={<Expedicao dados={data} />} />
+                  <Route path="/producao" element={<Producao dados={data} />} />
+                </Routes>
+                </Suspense>
+              </motion.div>
+            </AnimatePresence>
+          )}
+        </main>
+
+        {/* navegação inferior (celular do apontador) */}
+        <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-white/10 bg-asfalto-900/95 backdrop-blur lg:hidden">
+          {NAV.map(({ to, rotulo, icone: I }) => (
+            <NavLink key={to} to={to} end={to === "/"}
+              className={({ isActive }) => `flex flex-col items-center gap-1 py-3 text-[11px] font-semibold ${isActive ? "text-laranja" : "text-asfalto-400"}`}>
+              <I size={22} />{rotulo}
+            </NavLink>
+          ))}
+        </nav>
+      </div>
+    </FiltroCtx.Provider>
+  );
+}

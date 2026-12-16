@@ -3,7 +3,7 @@
 App web (PWA) de gestão das usinas de CBUQ da NIEMAIA Construções Ltda. Gestor: Eng. Felipe.
 Este repositório está na **Fase 1** da spec REV01 (16/12/2026): banco, segurança, cadastros, importação da planilha UAQ.002 e relatório de divergências.
 
-## O que já existe (Fase 1)
+## Fase 1 – banco, RLS e importação
 
 | Item | Arquivo | Situação |
 |---|---|---|
@@ -62,8 +62,47 @@ O SQL de importação é idempotente: rodar duas vezes não duplica (chaves natu
 | Margem só aparece quando todo o mês tem preço (`receita_incompleta`) | `vw_margem_mensal` | out–dez sem preço = margem nula, sem #REF! |
 | Tolerância da taxa de CAP ±0,30 p.p.; faixa de peso 5–40 t | `configuracoes` | editável pelo admin |
 
+## Fase 2 – Expedição, produção e painel
+
+| Tela | O que faz |
+|---|---|
+| Painel | 8 KPIs animados, ilustração própria da usina (clicável), produção diária (clique muda o dia), velocímetro t/h × 120 t/h, rosca por cliente (filtro cruzado), taxa de CAP × traço ±0,30 p.p., linha do tempo das cargas, produção mensal |
+| Expedição | Botão grande "Enviar foto da ficha" (câmera do celular, JPG/PNG/WEBP/PDF, arrastar e soltar) → conferência lado a lado (foto com zoom/giro × tabela editável, alertas de placa/peso/hora/nota) → aprovar. Lançamento manual rápido, filtros e impressão no layout da ficha |
+| Produção | Usinado × expedido por dia, espurgo, consumo de CAP e BPF |
+
+### Rodar a demonstração (sem Supabase, sem custo)
+```bash
+npm install
+npm run demo:dados   # planilha em data/raw/; gera public/demo/dados.json (fora do git)
+npm run dev        # http://localhost:5173
+npm test           # vitest – fórmulas e leitura da ficha 16/12
+```
+Sem `VITE_SUPABASE_URL` o app entra em **modo demonstração**: lê `public/demo/dados.json`, grava no navegador e a "leitura da foto" devolve a ficha de 16/12/2026 já transcrita.
+
+### Leitura da foto (Edge Function `ler-ficha`)
+- Código em `supabase/functions/ler-ficha/index.ts` (Deno, SDK oficial `@anthropic-ai/sdk`, saída estruturada validada com Zod).
+- Fluxo: front envia a foto para `usina-docs/{usina_id}/{aaaa}/{mm}/…` → chama a função com o JWT do usuário → a função baixa o arquivo respeitando o RLS, lê com o modelo `claude-sonnet-5-5` (variável `ANTHROPIC_MODEL`), casa o cliente pelo dicionário `apelidos` e devolve as linhas. **Nada é gravado sem a conferência humana.**
+- Se o classificador de segurança recusar, tenta uma vez em `claude-sonnet-5` (`ANTHROPIC_MODEL_FALLBACK`).
+- HEIC (iPhone) não é aceito pela API: o celular normalmente converte para JPG ao enviar pelo navegador; se não, converter.
+
+Deploy (só quando aprovado – gera custo por leitura):
+```bash
+supabase secrets set ANTHROPIC_API_KEY=sk-ant-...      # chave fica SÓ aqui
+supabase secrets set APP_ORIGIN=https://seu-dominio     # CORS restrito
+supabase functions deploy ler-ficha
+```
+Custo estimado por ficha (premissas: ~2 mil tokens de entrada, 3–5 mil de saída incluindo raciocínio; Sonnet 5.5 a US$ 2 / US$ 10 por milhão de tokens):
+
+| Item | Fórmula | Valor |
+|---|---|---|
+| Entrada | 2.000 × 2 / 1.000.000 | US$ 0,004 |
+| Saída | 3.000–5.000 × 10 / 1.000.000 | US$ 0,03–0,05 |
+| Total por ficha | | ≈ US$ 0,035–0,055 (≈ R$ 0,20–0,30) |
+| 26 fichas/mês | | ≈ US$ 1–1,5 |
+
+Conferir a tabela de preços e o câmbio vigentes antes de ativar.
+
 ## Próximas fases
-2. Expedição (manual + foto da ficha via Edge Function), produção e painel com KPIs animados.
 3. Estoque, recebimentos (NF por PDF), combustível, equipamentos.
 4. Traço, conta de CAP, planejamento/suprimentos, financeiro, alertas.
 5. Hero com vídeo, ilustração da usina, relatórios PDF/Excel, PWA offline, deploy.
