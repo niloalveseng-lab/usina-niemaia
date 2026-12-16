@@ -1,0 +1,12 @@
+# dados da empresa e saídas do importador não vão para o repositório
+data/raw/
+out/
+*.xlsx
+.env
+.env.*
+!.env.example
+__pycache__/
+.pytest_cache/
+node_modules/
+supabase/.temp/
+supabase/.branches/

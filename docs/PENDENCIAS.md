@@ -1,0 +1,55 @@
+# Pendências da Fase 1 – [a preencher]
+
+Itens que a spec manda perguntar antes da fase 1. Entraram como NULL / "[a preencher]" e não travam o desenvolvimento.
+
+## (a) Preço por tonelada por cliente
+
+| Cód | Cliente | jul/26 (R$/t) | ago/26 (R$/t) | set/26 (R$/t) | out–dez/26 (R$/t) | Tipo |
+|---|---|---:|---:|---:|---:|---|
+| #01 | A L TEIXEIRA | — | 200,00 | 200,00 | [a preencher] | usinagem? |
+| #02 | CSR – CONSTRUTORA | 224,25 | 224,25 | 224,25 | [a preencher] | confirmar se é **sem CAP** (CSR fornece CAP) |
+| #03 | IDEAL INFRA. E MONT. | [#REF!] | 200,00 | 200,00 | [a preencher] | usinagem? |
+| #04 | NIEMAIA (PREF. SOUSA/PB) | [#REF!] | [#REF!] | [#REF!] | [a preencher] | preço de transferência interno |
+| #05 | HARAS CARTAXO | [#REF!] | — | — | — | |
+| #06 | NIEMAIA (PJ 035/2026) | — | [#REF!] | [#REF!] | — | |
+| #07 | CLC | — | [#REF!] | [#REF!] | — | |
+| #08 | PREF. SOUSA/PB | — | — | — | [a preencher] | |
+| #09 | FENIX | — | [#REF!] | [#REF!] | [a preencher] | |
+
+Também com #REF! na aba PREÇO: usinagem c/ CAP, usinagem s/ CAP, aplicação e transporte (R$/t).
+
+## (b) Capacidade das carretas
+| Item | Valor | Unidade |
+|---|---|---|
+| Carreta de CAP | [a preencher] | t |
+| Carreta de BPF | [a preencher] | l |
+
+## (c) Estoque mínimo por material (UAQ-02)
+| Material | Mínimo | Unidade |
+|---|---|---|
+| CAP 50/70 | [a preencher] | t |
+| BPF | [a preencher] | l |
+| Brita 19 | [a preencher] | t |
+| Brita 12 / cascalhinho | [a preencher] | t |
+| Pó de pedra | [a preencher] | t |
+| Filler | [a preencher] | sc |
+| Diesel (tanque) | [a preencher] | l |
+
+## (d) Usuários e perfis
+| Nome | E-mail | Perfil | Usina |
+|---|---|---|---|
+| Eng. Felipe | [a preencher] | admin_usina | todas |
+| Nilo | [a preencher] | gestao_obras | todas |
+| Eng. Yago | [a preencher] | gestao_obras | todas |
+| Apontador | [a preencher] | apontador | UAQ-02 |
+| Laboratorista | [a preencher] | laboratorio | UAQ-02 |
+| Escritório | [a preencher] | financeiro | todas |
+| Diretoria | [a preencher] | leitura | todas |
+
+## Decisões para o Eng. Felipe (saíram da importação)
+1. **Conta de CAP da CSR**: a aba C.C CSR tem só 2 lançamentos (60,49 t), mas há 21 NFs de CAP com tomador CSR (647,91 t). Saldo muda de −661,84 t para cerca de −74 t. Quais NFs entram e qual taxa vale (4,76% da planilha, 4,66% real medido, 5,10% do traço)?
+2. CAP comprado por A L Teixeira (56,12 t) e Ideal (110,83 t): abrir conta de CAP para eles?
+3. Cliente "SOUZA-REIS" da ficha = CSR? (as placas e o destino Martins/RN batem com as cargas CSR de dezembro).
+4. Custo mensal dos equipamentos (aba CADASTROS: usina R$ 120.000, gerador R$ 12.000, pá R$ 20.000…): é custo mensal mesmo (depreciação/locação) ou valor do bem?
+5. Estoque inicial em 18/07/2026 (brita 12, CAP e filler ficam negativos só com NFs − consumos).
+6. Fabricante da usina UAQ-02: a ficha diz "USINA MAGNUM 120 MAX"; as imagens enviadas são MARINI (Fayat Group) e a spec diz BOMAG. Confirmar para o cadastro.
