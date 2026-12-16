@@ -205,5 +205,7 @@ def test_instalacao_isolada_nao_mexe_no_public(pg):
     assert tabelas == "abastecimentos,auditoria,clientes_obras,equipamentos,materiais,perfis"
     assert pg.val("select count(*) from public.equipamentos", transformar=False) == "1"
     assert pg.val("select count(*) from pg_views where schemaname = 'public'", transformar=False) == "0"
+    assert pg.val("select count(*) from pg_namespace where nspname = 'app'", transformar=False) == "0"
+    assert pg.val("select count(*) from pg_type where typnamespace = 'public'::regnamespace and typtype = 'e'", transformar=False) == "0"
     assert pg.val("select count(*) from pg_proc where pronamespace = 'public'::regnamespace", transformar=False) == "1"  # só handle_new_user
     assert float(pg.val("select sum(peso_t) from usina.saidas_cbuq where numero_nota not like 'FICHA%'", transformar=False) or 0) > 25000
