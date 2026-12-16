@@ -102,8 +102,19 @@ Custo estimado por ficha (premissas: ~2 mil tokens de entrada, 3–5 mil de saí
 
 Conferir a tabela de preços e o câmbio vigentes antes de ativar.
 
+## Fase 3 – Estoque, recebimentos, combustível e equipamentos
+
+| Tela | O que faz |
+|---|---|
+| Estoque | Saldo físico e financeiro por material na data escolhida, custo médio ponderado (NF + frete), valor do estoque, dias de estoque (consumo médio dos últimos 7 dias), previsão de ruptura, curva de saldo e alertas (negativo / abaixo de N dias) |
+| Recebimentos | NFs por mês, material e fornecedor. Botão "Enviar NF (PDF ou foto)" → conferência com o documento ao lado, itens editáveis, rateio do frete e **impacto no custo médio antes de aprovar**. Material de cliente (ex.: CAP da CSR) entra no físico sem custo. NF repetida é barrada |
+| Combustível | Tanque com nível animado, entradas (NF), abastecimentos por equipamento e obra, conferência bomba inicial/final, preço médio e custo |
+| Equipamentos | Horímetro (h) ou hodômetro (km), consumo l/h ou km/l, disponibilidade, dias sem uso, diesel e custo mensal; lançamento diário com motivo de parada |
+
+Banco (`20261216000400_fase3.sql`): `vw_estoque_diario`, `vw_abastecimento_conferencia`, `vw_preco_medio_diesel`, `vw_diesel_mensal`, `vw_equipamento_mensal`.
+Edge Function `ler-nf` (mesma base da `ler-ficha`, código comum em `supabase/functions/_shared/leitura.ts`): lê DANFE em PDF ou foto e casa cada item com o cadastro de materiais. Deploy: `supabase functions deploy ler-nf`.
+
 ## Próximas fases
-3. Estoque, recebimentos (NF por PDF), combustível, equipamentos.
 4. Traço, conta de CAP, planejamento/suprimentos, financeiro, alertas.
 5. Hero com vídeo, ilustração da usina, relatórios PDF/Excel, PWA offline, deploy.
 6. Endpoint/exportações para o site de gestão de obras (`vw_cbuq_por_obra`, `vw_custo_usina_mensal`).

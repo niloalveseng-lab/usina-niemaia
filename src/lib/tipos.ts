@@ -50,6 +50,63 @@ export interface LinhaLida {
 
 export interface FichaLida { data: string; imagem: string; linhas: LinhaLida[] }
 
+// ------------------------------------------------------------------ Fase 3
+export interface Material { codigo: string; nome: string; unidade: string; grupo: string }
+export interface Equipamento { codigo: string; descricao: string; proprio: boolean; custo_mensal: number | null; medidor: "h" | "km" }
+export interface Recebimento {
+  id: string;
+  data: string;
+  nf: string;
+  fornecedor: string;
+  cnpj?: string | null;
+  material: string; // código do material
+  quantidade: number;
+  preco_unitario: number | null;
+  valor_produto: number | null;
+  frete_total: number | null;
+  transportador?: string | null;
+  placa?: string | null;
+  tomador?: string | null;
+  cliente_codigo: string | null; // preenchido quando o material é do cliente (sem custo para a NIEMAIA)
+  centro_custo?: string | null;
+  observacao?: string | null;
+  origem: Origem;
+}
+export interface EntradaComb { id: string; data: string; fornecedor: string; nf: string; litros: number; preco_l: number | null; origem: Origem }
+export interface Abastecimento {
+  id: string;
+  data: string;
+  hora: string | null;
+  equipamento: string;
+  placa: string | null;
+  responsavel: string | null;
+  horimetro: number | null;
+  bomba_ini: number | null;
+  bomba_fim: number | null;
+  litros: number;
+  locado: boolean | null;
+  obra: string | null;
+  origem: Origem;
+}
+export interface Horimetro { data: string; equipamento: string; inicial: number | null; final: number | null; litros: number | null; parado?: boolean; motivo?: string | null }
+
+/** Leitura de NF (PDF/foto) antes da aprovação */
+export interface NFLida {
+  imagem: string;
+  mime: string;
+  nf: string;
+  data: string;
+  fornecedor: string;
+  cnpj: string | null;
+  tomador: string | null;
+  transportador: string | null;
+  placa: string | null;
+  frete_total: number | null;
+  itens: { descricao: string; material: string | null; quantidade: number; unidade: string; preco_unitario: number | null; valor: number | null }[];
+  confianca: "alta" | "media" | "baixa";
+  aviso?: string;
+}
+
 export interface Dados {
   usinas: Usina[];
   clientes: Cliente[];
@@ -60,4 +117,10 @@ export interface Dados {
   saidas: Saida[];
   insumos: InsumoDia[];
   ficha_exemplo?: FichaLida;
+  materiais?: Material[];
+  equipamentos?: Equipamento[];
+  recebimentos?: Recebimento[];
+  entradas_combustivel?: EntradaComb[];
+  abastecimentos?: Abastecimento[];
+  horimetros?: Horimetro[];
 }

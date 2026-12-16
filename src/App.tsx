@@ -1,18 +1,26 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Factory, Gauge, Truck, AlertTriangle, Loader2 } from "lucide-react";
+import { Factory, Gauge, Truck, AlertTriangle, Loader2, Boxes, FileInput, Fuel, Cog } from "lucide-react";
 import { FiltroCtx } from "./lib/contexto";
 import { useDados } from "./lib/useDados";
 import { modoDemo } from "./lib/supabase";
 const Painel = lazy(() => import("./pages/Painel"));
 const Expedicao = lazy(() => import("./pages/Expedicao"));
 const Producao = lazy(() => import("./pages/Producao"));
+const Estoque = lazy(() => import("./pages/Estoque"));
+const Recebimentos = lazy(() => import("./pages/Recebimentos"));
+const Combustivel = lazy(() => import("./pages/Combustivel"));
+const Equipamentos = lazy(() => import("./pages/Equipamentos"));
 
 const NAV = [
   { to: "/", rotulo: "Painel", icone: Gauge },
   { to: "/expedicao", rotulo: "Expedição", icone: Truck },
   { to: "/producao", rotulo: "Produção", icone: Factory },
+  { to: "/estoque", rotulo: "Estoque", icone: Boxes },
+  { to: "/recebimentos", rotulo: "Recebimentos", icone: FileInput },
+  { to: "/combustivel", rotulo: "Combustível", icone: Fuel },
+  { to: "/equipamentos", rotulo: "Equipamentos", icone: Cog },
 ];
 
 export default function App() {
@@ -90,6 +98,10 @@ export default function App() {
                   <Route path="/" element={<Painel dados={data} />} />
                   <Route path="/expedicao" element={<Expedicao dados={data} />} />
                   <Route path="/producao" element={<Producao dados={data} />} />
+                  <Route path="/estoque" element={<Estoque dados={data} />} />
+                  <Route path="/recebimentos" element={<Recebimentos dados={data} />} />
+                  <Route path="/combustivel" element={<Combustivel dados={data} />} />
+                  <Route path="/equipamentos" element={<Equipamentos dados={data} />} />
                 </Routes>
                 </Suspense>
               </motion.div>
@@ -98,10 +110,10 @@ export default function App() {
         </main>
 
         {/* navegação inferior (celular do apontador) */}
-        <nav className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-white/10 bg-asfalto-900/95 backdrop-blur lg:hidden">
+        <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex overflow-x-auto border-t border-white/10 bg-asfalto-900/95 backdrop-blur lg:hidden">
           {NAV.map(({ to, rotulo, icone: I }) => (
             <NavLink key={to} to={to} end={to === "/"}
-              className={({ isActive }) => `flex flex-col items-center gap-1 py-3 text-[11px] font-semibold ${isActive ? "text-laranja" : "text-asfalto-400"}`}>
+              className={({ isActive }) => `flex min-w-[76px] flex-1 flex-col items-center gap-1 py-3 text-[11px] font-semibold ${isActive ? "text-laranja" : "text-asfalto-400"}`}>
               <I size={22} />{rotulo}
             </NavLink>
           ))}

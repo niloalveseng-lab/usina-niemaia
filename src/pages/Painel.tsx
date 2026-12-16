@@ -10,6 +10,7 @@ import { daUsina, porCliente, porDia, porMes, receita, resumoDia, taxaCap } from
 import { useFiltro } from "../lib/contexto";
 import { arred, dataBR, mesBR, num } from "../lib/format";
 import type { Dados } from "../lib/tipos";
+import { posicaoEstoque } from "../lib/estoque";
 
 export default function Painel({ dados }: { dados: Dados }) {
   const { data, setData, usina } = useFiltro();
@@ -50,10 +51,15 @@ export default function Painel({ dados }: { dados: Dados }) {
     };
   }, [saidas, data, mes, cliente, dados]);
 
+  const est = useMemo(() => {
+    const d = (c: string) => posicaoEstoque(c, dados.recebimentos ?? [], dados.insumos, data);
+    return { cap: d("CAP5070"), bpf: d("BPF"), b12: d("BRITA12"), po: d("PO_PEDRA") };
+  }, [dados, data]);
+  const diasTxt = (p: { saldo: number; dias_estoque: number | null }) => (p.saldo < 0 ? "saldo negativo" : p.dias_estoque === null ? "—" : `${num(p.dias_estoque, 1)} dias`);
   const coresCli = Object.fromEntries(k.clientesMes.map((c, i) => [c.codigo, CORES[i % CORES.length]]));
   const ir = (p: Peca) => {
     if (p === "silo_cbuq") return nav("/expedicao");
-    if (p === "silos") return nav("/producao");
+    if (p === "silos") return nav("/estoque");
     const alvo = p === "tambor" ? refs.th : refs.cap;
     alvo.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
@@ -87,8 +93,8 @@ export default function Painel({ dados }: { dados: Dados }) {
           <UsinaSVG onSelecionar={ir} info={{
             filtro: { titulo: "Filtro de mangas · espurgo do mês", valor: k.espurgo === null ? "—" : `${num(k.espurgo)} %` },
             tambor: { titulo: "Tambor secador · ritmo do dia", valor: k.dia.th_estimado ? `${num(k.dia.th_estimado, 1)} t/h` : "sem horários" },
-            silos: { titulo: "Silos dosadores · agregados", valor: "ver produção e insumos" },
-            tanque: { titulo: "Tanque · taxa de CAP do mês", valor: k.taxaMes === null ? "—" : `${num(k.taxaMes)} %` },
+            silos: { titulo: "Silos dosadores · estoque", valor: `pó ${diasTxt(est.po)} · brita 12 ${diasTxt(est.b12)}` },
+            tanque: { titulo: "Tanque · CAP e BPF", valor: `CAP ${num(k.taxaMes)} % · BPF ${diasTxt(est.bpf)}` },
             silo_cbuq: { titulo: "Silo de CBUQ · expedição do dia", valor: `${num(k.dia.producao_t)} t em ${k.dia.cargas} cargas` },
           }} />
         </div>
@@ -110,7 +116,7 @@ export default function Painel({ dados }: { dados: Dados }) {
         <Kpi i={6} rotulo={`Receita ${mesBR(mes)}`} valor={k.rec.t_sem_preco > 0 && k.rec.receita_rs === 0 ? null : k.rec.receita_rs} unidade="R$" icone={<Wallet size={16} />}
           sub={k.rec.t_sem_preco > 0 ? <span className="text-sinal">{num(k.rec.t_sem_preco)} t sem preço cadastrado</span> : "preços vigentes"} />
         <Kpi i={7} rotulo="Saldo do tanque diesel" valor={dados.tanque.saldo_l} casas={0} unidade="l" icone={<Fuel size={16} />}
-          sub={<>entradas {num(dados.tanque.entradas_l, 0)} l · saídas {num(dados.tanque.saidas_l, 0)} l</>} />
+          sub={<>entradas {num(dados.tanque.entradas_l, 0)} l · saídas {num(dados.tanque.saidas_l, 0)} l · <a className="text-laranja" href={`${import.meta.env.BASE_URL}combustivel`} onClick={(e) => { e.preventDefault(); nav("/combustivel"); }}>abrir</a></>} />
       </section>
 
       <section className="grid gap-4 xl:grid-cols-3">

@@ -1,16 +1,33 @@
 // Fonte de dados: Supabase (produção) ou modo demonstração (JSON local gerado da planilha UAQ.002).
 import { supabase } from "./supabase";
-import type { Dados, FichaLida, LinhaLida, Saida } from "./tipos";
+import type { Abastecimento, Dados, EntradaComb, FichaLida, Horimetro, LinhaLida, NFLida, Recebimento, Saida } from "./tipos";
+import { chaveNF } from "./estoque";
 
 const CHAVE_LOCAL = "usina-niemaia:demo:saidas";
 
 export interface ResultadoGravacao { gravadas: number; repetidas: string[] }
 
+/** Coleções da Fase 3 gravadas pelo app */
+export interface Colecoes { recebimentos: Recebimento; entradas_combustivel: EntradaComb; abastecimentos: Abastecimento; horimetros: Horimetro }
+export type NomeColecao = keyof Colecoes;
+
 export interface Fonte {
   carregar(): Promise<Dados>;
   gravarSaidas(linhas: Saida[]): Promise<ResultadoGravacao>;
   lerFicha(arquivo: File): Promise<FichaLida>;
+  gravar<K extends NomeColecao>(colecao: K, itens: Colecoes[K][]): Promise<ResultadoGravacao>;
+  lerNF(arquivo: File): Promise<NFLida>;
 }
+
+/** Chave de duplicidade por coleção (mesma regra das unique keys do banco) */
+export const CHAVES: { [K in NomeColecao]: (x: Colecoes[K]) => string } = {
+  recebimentos: (r) => chaveNF(r),
+  entradas_combustivel: (e) => `${e.fornecedor.trim().toUpperCase()}|${e.nf}`,
+  abastecimentos: (a) => `${a.data}|${a.hora ?? "00:00"}|${a.equipamento}|${a.bomba_ini ?? -1}`,
+  horimetros: (h) => `${h.data}|${h.equipamento}`,
+};
+const chaveLocal = (c: NomeColecao) => `usina-niemaia:demo:${c}`;
+const lerLocal = <T,>(c: string): T[] => JSON.parse(localStorage.getItem(c) ?? "[]");
 
 // ------------------------------------------------------------------ demonstração
 const demo: Fonte = {
@@ -20,6 +37,10 @@ const demo: Fonte = {
     const d = (await r.json()) as Dados;
     const extras: Saida[] = JSON.parse(localStorage.getItem(CHAVE_LOCAL) ?? "[]");
     d.saidas = [...d.saidas, ...extras];
+    d.recebimentos = [...(d.recebimentos ?? []), ...lerLocal<Recebimento>(chaveLocal("recebimentos"))];
+    d.entradas_combustivel = [...(d.entradas_combustivel ?? []), ...lerLocal<EntradaComb>(chaveLocal("entradas_combustivel"))];
+    d.abastecimentos = [...(d.abastecimentos ?? []), ...lerLocal<Abastecimento>(chaveLocal("abastecimentos"))];
+    d.horimetros = [...(d.horimetros ?? []), ...lerLocal<Horimetro>(chaveLocal("horimetros"))];
     return d;
   },
   async gravarSaidas(linhas) {
@@ -36,6 +57,26 @@ const demo: Fonte = {
     if (!d.ficha_exemplo) throw new Error("Sem ficha de exemplo no modo demonstração.");
     await new Promise((r) => setTimeout(r, 1200));
     return { ...d.ficha_exemplo, imagem: `${import.meta.env.BASE_URL}${d.ficha_exemplo.imagem.replace(/^\//, "")}` };
+  },
+  async gravar(colecao, itens) {
+    const d = await this.carregar();
+    const chave = CHAVES[colecao] as (x: unknown) => string;
+    const existentes = new Set(((d[colecao] ?? []) as unknown[]).map(chave));
+    const novas = itens.filter((i) => !existentes.has(chave(i)));
+    localStorage.setItem(chaveLocal(colecao), JSON.stringify([...lerLocal(chaveLocal(colecao)), ...novas]));
+    return { gravadas: novas.length, repetidas: itens.filter((i) => existentes.has(chave(i))).map(chave) };
+  },
+  async lerNF(arquivo) {
+    // Sem Edge Function no modo demonstração: abre a conferência em branco com o arquivo enviado,
+    // para lançar os campos à mão. A leitura automática funciona com o Supabase publicado.
+    await new Promise((r) => setTimeout(r, 600));
+    return {
+      imagem: URL.createObjectURL(arquivo), mime: arquivo.type, nf: "", data: new Date().toISOString().slice(0, 10), fornecedor: "",
+      cnpj: null, tomador: "NIEMAIA", transportador: null, placa: null, frete_total: null,
+      itens: [{ descricao: "", material: null, quantidade: 0, unidade: "t", preco_unitario: null, valor: null }],
+      confianca: "baixa",
+      aviso: "Modo demonstração: a leitura automática da NF só funciona com o Supabase publicado. Preencha os campos olhando o documento.",
+    };
   },
 };
 
@@ -60,6 +101,16 @@ const remoto: Fonte = {
       sb.from("tracos").select("nome, teor_cap_pct, bpf_l_t").order("vigencia_inicio", { ascending: false }).limit(1),
       sb.from("usinas").select("codigo, nome, capacidade_th, status").order("codigo"),
     ]);
+    const [mat, eqp, rec, ent, ab, hor] = await Promise.all([
+      sb.from("materiais").select("codigo, nome, unidade, grupo"),
+      sb.from("equipamentos").select("codigo, descricao, proprio, custo_mensal"),
+      sb.from("recebimentos").select("id, data, nf, fornecedor, cnpj:cnpj_fornecedor, quantidade, preco_unitario, valor_produto, frete_total, transportador, placa, tomador, centro_custo, observacao, origem, materiais(codigo), clientes(codigo)").order("data").range(0, 99999),
+      sb.from("entradas_combustivel").select("id, data, fornecedor, nf, litros, preco_l, origem").order("data"),
+      sb.from("abastecimentos").select("id, data, hora, equipamento:equipamento_texto, placa, responsavel, horimetro:horimetro_hodometro, bomba_ini:leitura_bomba_inicial, bomba_fim:leitura_bomba_final, litros, locado, obra:destino_obra, origem").order("data").range(0, 99999),
+      sb.from("horimetros").select("data, inicial, final, litros:litros_abastecidos, parado:dia_parado, motivo:motivo_parada, equipamentos(codigo)").order("data").range(0, 99999),
+    ]);
+    for (const r of [mat, eqp, rec, ent, ab, hor]) if (r.error) throw new Error(r.error.message);
+    const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
     for (const r of [cli, vei, sai, us]) if (r.error) throw new Error(r.error.message);
     const cod = (x: unknown) => (x as { codigo?: string } | null)?.codigo ?? null;
     return {
@@ -73,6 +124,14 @@ const remoto: Fonte = {
       insumos: (ins.data ?? []).map((i) => ({ data: i.data, usinado_t: i.usinado_t, espurgo_t: i.espurgo_t,
         CAP5070: i.consumo_cap_t ?? undefined, BPF: i.consumo_bpf_l ?? undefined })),
       tanque: tq.data?.[0] ?? { entradas_l: 0, saidas_l: 0, saldo_l: 0 },
+      materiais: mat.data ?? [],
+      equipamentos: (eqp.data ?? []).map((e) => ({ ...e, custo_mensal: n(e.custo_mensal), medidor: e.codigo.startsWith("BT-") ? "km" : "h" })),
+      recebimentos: (rec.data ?? []).map((r) => ({ ...r, material: cod(r.materiais)!, cliente_codigo: cod(r.clientes),
+        quantidade: Number(r.quantidade), preco_unitario: n(r.preco_unitario), valor_produto: n(r.valor_produto), frete_total: n(r.frete_total) })),
+      entradas_combustivel: (ent.data ?? []).map((e) => ({ ...e, litros: Number(e.litros), preco_l: n(e.preco_l) })),
+      abastecimentos: (ab.data ?? []).map((a) => ({ ...a, hora: a.hora?.slice(0, 5) ?? null, litros: Number(a.litros),
+        horimetro: n(a.horimetro), bomba_ini: n(a.bomba_ini), bomba_fim: n(a.bomba_fim), equipamento: a.equipamento ?? "[sem equipamento]" })),
+      horimetros: (hor.data ?? []).map((h) => ({ ...h, equipamento: cod(h.equipamentos)!, inicial: n(h.inicial), final: n(h.final), litros: n(h.litros) })),
       traco: { ...(tr.data?.[0] ?? { nome: "[a preencher]", teor_cap_pct: 5.1, bpf_l_t: 7.06 }), tolerancia_pp: 0.3 },
     } as Dados;
   },
@@ -106,6 +165,70 @@ const remoto: Fonte = {
     if (error) throw new Error(`Falha na leitura: ${error.message}`);
     const assinada = await sb.storage.from("usina-docs").createSignedUrl(caminho, 3600);
     return { data: data.data, imagem: assinada.data?.signedUrl ?? "", linhas: data.linhas as LinhaLida[] };
+  },
+  async gravar(colecao, itens) {
+    const sb = supabase!;
+    const uid = await usinaId();
+    const chave = CHAVES[colecao] as (x: unknown) => string;
+    const atuais = (await this.carregar())[colecao] as unknown[] | undefined;
+    const existentes = new Set((atuais ?? []).map(chave));
+    const novas = (itens as unknown[]).filter((i) => !existentes.has(chave(i)));
+    const repetidas = (itens as unknown[]).filter((i) => existentes.has(chave(i))).map(chave);
+    if (!novas.length) return { gravadas: 0, repetidas };
+    const mapa = async (tabela: string, campo = "codigo") => {
+      const { data, error } = await sb.from(tabela).select(`id, ${campo}`);
+      if (error) throw new Error(error.message);
+      return new Map((data ?? []).map((x) => [(x as unknown as Record<string, string>)[campo], (x as unknown as { id: string }).id]));
+    };
+    let linhas: Record<string, unknown>[] = [];
+    if (colecao === "recebimentos") {
+      const [mat, cli] = await Promise.all([mapa("materiais"), mapa("clientes")]);
+      linhas = (novas as Recebimento[]).map((r) => {
+        const material_id = mat.get(r.material);
+        if (!material_id) throw new Error(`Material ${r.material} não cadastrado`);
+        return { usina_id: uid, data: r.data, nf: r.nf, fornecedor: r.fornecedor, cnpj_fornecedor: r.cnpj ?? null, material_id,
+          quantidade: r.quantidade, preco_unitario: r.preco_unitario, valor_produto: r.valor_produto, frete_total: r.frete_total ?? 0,
+          transportador: r.transportador ?? null, placa: r.placa ?? null, tomador: r.tomador ?? null,
+          cliente_fornecedor_id: r.cliente_codigo ? cli.get(r.cliente_codigo) ?? null : null, centro_custo: r.centro_custo ?? null,
+          observacao: r.observacao ?? null, origem: r.origem };
+      });
+    } else if (colecao === "entradas_combustivel" || colecao === "abastecimentos") {
+      const { data: tq, error } = await sb.from("tanques").select("id").eq("usina_id", uid).limit(1).single();
+      if (error) throw new Error(`Tanque não cadastrado: ${error.message}`);
+      linhas = colecao === "entradas_combustivel"
+        ? (novas as EntradaComb[]).map((e) => ({ usina_id: uid, tanque_id: tq.id, data: e.data, fornecedor: e.fornecedor, nf: e.nf,
+            litros: e.litros, preco_l: e.preco_l, origem: e.origem }))
+        : await (async () => {
+            const eq = await mapa("equipamentos");
+            return (novas as Abastecimento[]).map((a) => ({ usina_id: uid, tanque_id: tq.id, data: a.data, hora: a.hora,
+              equipamento_id: eq.get(a.equipamento) ?? null, equipamento_texto: a.equipamento, placa: a.placa, responsavel: a.responsavel,
+              horimetro_hodometro: a.horimetro, leitura_bomba_inicial: a.bomba_ini, leitura_bomba_final: a.bomba_fim, litros: a.litros,
+              locado: a.locado, destino_obra: a.obra, origem: a.origem }));
+          })();
+    } else {
+      const eq = await mapa("equipamentos");
+      linhas = (novas as Horimetro[]).map((h) => {
+        const equipamento_id = eq.get(h.equipamento);
+        if (!equipamento_id) throw new Error(`Equipamento ${h.equipamento} não cadastrado`);
+        return { usina_id: uid, data: h.data, equipamento_id, inicial: h.inicial, final: h.final, litros_abastecidos: h.litros,
+          dia_parado: !!h.parado, motivo_parada: h.motivo ?? null, origem: "manual" };
+      });
+    }
+    const { error } = await sb.from(colecao).insert(linhas);
+    if (error) throw new Error(`Não foi possível gravar: ${error.message}`);
+    return { gravadas: linhas.length, repetidas };
+  },
+  async lerNF(arquivo) {
+    const sb = supabase!;
+    const uid = await usinaId();
+    const hoje = new Date();
+    const caminho = `${uid}/${hoje.getFullYear()}/${String(hoje.getMonth() + 1).padStart(2, "0")}/nf-${crypto.randomUUID()}-${arquivo.name}`;
+    const up = await sb.storage.from("usina-docs").upload(caminho, arquivo, { contentType: arquivo.type });
+    if (up.error) throw new Error(`Falha no envio: ${up.error.message}`);
+    const { data, error } = await sb.functions.invoke("ler-nf", { body: { caminho, usina_id: uid } });
+    if (error) throw new Error(`Falha na leitura: ${error.message}`);
+    const assinada = await sb.storage.from("usina-docs").createSignedUrl(caminho, 3600);
+    return { ...(data as Omit<NFLida, "imagem" | "mime">), imagem: assinada.data?.signedUrl ?? "", mime: arquivo.type };
   },
 };
 

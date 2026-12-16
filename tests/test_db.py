@@ -118,3 +118,35 @@ def test_peso_e_hora_validos_no_banco(pg):
     r = pg.run(f"insert into public.saidas_cbuq (usina_id, data, numero_nota, peso_t, hora_inicial, hora_final) "
                f"values ({U2}, current_date, 'X2', 18, '08:00', '07:00')", check=False)
     assert r.returncode != 0
+
+
+# ------------------------------------------------------------------ Fase 3
+def test_estoque_diario_fecha_com_saldo(pg):
+    ult = pg.val("select saldo from public.vw_estoque_diario where codigo = 'BPF' order by data desc limit 1")
+    assert ult == pg.val("select saldo from public.vw_saldo_estoque where codigo = 'BPF'") == "7665.514"
+
+
+def test_nf_de_cap_atualiza_custo_medio(pg):
+    """Critério de aceite 3: NF de CAP entra no estoque com custo atualizado (produto + frete) ÷ quantidade."""
+    antes = pg.val("select saldo||'|'||coalesce(custo_medio::text,'') from public.vw_saldo_estoque where codigo = 'CAP5070'")
+    pg.run(f"""insert into public.recebimentos (usina_id, data, nf, fornecedor, material_id, quantidade, preco_unitario, valor_produto, frete_total, origem)
+               values ({U2}, '2026-12-16', '99999', 'FORNECEDOR TESTE', (select id from public.materiais where codigo = 'CAP5070'),
+                       30, 4000, 120000, 3000, 'pdf')""")
+    try:
+        assert pg.val("select custo_unitario from public.movimentos_estoque where documento = 'NF 99999'") == "4100.0000"
+        saldo, custo = pg.val("select saldo||'|'||custo_medio from public.vw_saldo_estoque where codigo = 'CAP5070'").split("|")
+        assert float(saldo) == pytest.approx(float(antes.split("|")[0]) + 30)
+        assert custo != antes.split("|")[1]
+    finally:
+        pg.run("delete from public.recebimentos where nf = '99999' and fornecedor = 'FORNECEDOR TESTE'")
+
+
+def test_conferencia_bomba_e_diesel(pg):
+    assert pg.val("select round(sum(litros)) from public.vw_diesel_mensal") == "59767"
+    assert pg.val("select count(*) from public.vw_abastecimento_conferencia where divergente") == \
+        pg.val("select count(*) from public.abastecimentos where abs(leitura_bomba_final - leitura_bomba_inicial - litros) > 0.5")
+
+
+def test_equipamento_mensal(pg):
+    linha = pg.val("select sum(uso)||'|'||sum(litros) from public.vw_equipamento_mensal where codigo = 'GER-USINA'")
+    assert linha == "165.4|5543.00"

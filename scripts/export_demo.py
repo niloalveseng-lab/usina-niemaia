@@ -25,6 +25,18 @@ PRECOS = [  # (cliente, início, fim, R$/t) – só os legíveis na planilha
     ("#03", "2026-08-01", "2026-09-30", 200.0),
 ]
 
+MATERIAIS = [  # mesmo cadastro do seed.sql
+    ("CAP5070", "CAP 50/70", "t", "betuminoso"), ("BPF", "BPF (óleo combustível)", "l", "combustivel"),
+    ("RR2C", "Emulsão RR-2C", "t", "betuminoso"), ("ECODOPE", "ECO-DOPE", "balde", "aditivo"),
+    ("BRITA19", "Brita nº 19", "t", "agregado"), ("BRITA12", "Brita nº 12 / cascalhinho 3/8\"", "t", "agregado"),
+    ("PO_PEDRA", "Pó de pedra", "t", "agregado"), ("FILLER", "Filler – cal CH-1 (sc 25 kg)", "sc", "agregado"),
+]
+EQUIPAMENTOS = [  # custo mensal da aba CADASTROS (seed.sql); medidor: h = horímetro, km = hodômetro
+    ("GER-USINA", "Gerador (usina)", True, 12000.0, "h"), ("GER-CANTEIRO", "Gerador (canteiro)", False, 3500.0, "h"),
+    ("PA-CARREG", "Pá carregadeira", True, 20000.0, "h"), ("CALDEIRA", "Caldeira", True, None, "h"),
+    ("BT-SKY2H34", "Caçamba bitruck SKY-2H34", True, None, "km"), ("BT-QFL5H41", "Caçamba bitruck QFL-5H41", True, None, "km"),
+]
+
 
 def main():
     if len(sys.argv) < 2:
@@ -50,6 +62,25 @@ def main():
     for c in r.consumos:
         d = insumos.setdefault(c["data"].isoformat(), dict(data=c["data"].isoformat(), usinado_t=None, espurgo_t=None))
         d[c["material"]] = c["consumo"]
+    vistos, receb = set(), []
+    for x in r.recebimentos:
+        k = (x["fornecedor"], x["nf"], x["material"], x["data"], round(x["quantidade"], 4))
+        if k in vistos:
+            continue
+        vistos.add(k)
+        receb.append(dict(id=f"r{x['aba'][5]}{x['linha']}", data=x["data"].isoformat(), nf=x["nf"], fornecedor=x["fornecedor"],
+                          cnpj=x["cnpj"], material=x["material"], quantidade=x["quantidade"], preco_unitario=x["preco_unitario"],
+                          valor_produto=x["valor_produto"], frete_total=x["frete_total"], transportador=x["transportador"],
+                          placa=x["placa"], tomador=x["tomador"], cliente_codigo=x["cliente"], centro_custo=x["centro_custo"],
+                          observacao=x["observacao"], origem="planilha"))
+    abast = [dict(id=f"a{a['linha']}", data=a["data"].isoformat(), hora=a["hora"].strftime("%H:%M") if a["hora"] else None,
+                  equipamento=a["equipamento"], placa=a["placa"], responsavel=a["responsavel"], horimetro=a["horimetro"],
+                  bomba_ini=a["ini"], bomba_fim=a["fim"], litros=a["litros"], locado=a["locado"], obra=a["obra"], origem="planilha")
+             for a in r.abastecimentos]
+    entradas = [dict(id=f"e{e['linha']}", data=e["data"].isoformat(), fornecedor=e["fornecedor"], nf=e["nf"], litros=e["litros"],
+                     preco_l=e["preco_l"], origem="planilha") for e in r.entradas_comb]
+    horim = [dict(data=h["data"].isoformat(), equipamento=h["equipamento"], inicial=h["ini"], final=h["fim"], litros=h["litros"])
+             for h in r.horimetros]
     dados = dict(
         gerado_de=planilha.name,
         usinas=[dict(codigo=1, nome="PATOS/PB", capacidade_th=None, status="cadastrada"),
@@ -62,6 +93,12 @@ def main():
         tanque=r.resumo["tanque"],
         saidas=saidas,
         insumos=sorted(insumos.values(), key=lambda x: x["data"]),
+        materiais=[dict(codigo=c, nome=n, unidade=u, grupo=g) for c, n, u, g in MATERIAIS],
+        equipamentos=[dict(codigo=c, descricao=d, proprio=p, custo_mensal=v, medidor=m) for c, d, p, v, m in EQUIPAMENTOS],
+        recebimentos=receb,
+        entradas_combustivel=entradas,
+        abastecimentos=abast,
+        horimetros=horim,
         ficha_exemplo=dict(data="2026-12-16", imagem="/demo/ficha-2026-12-16.jpg", linhas=ficha),
     )
     (out / "dados.json").write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")

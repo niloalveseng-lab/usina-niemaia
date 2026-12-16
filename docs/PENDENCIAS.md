@@ -53,3 +53,14 @@ Também com #REF! na aba PREÇO: usinagem c/ CAP, usinagem s/ CAP, aplicação e
 4. Custo mensal dos equipamentos (aba CADASTROS: usina R$ 120.000, gerador R$ 12.000, pá R$ 20.000…): é custo mensal mesmo (depreciação/locação) ou valor do bem?
 5. Estoque inicial em 18/07/2026 (brita 12, CAP e filler ficam negativos só com NFs − consumos).
 6. Fabricante da usina UAQ-02: a ficha diz "USINA MAGNUM 120 MAX"; as imagens enviadas são MARINI (Fayat Group) e a spec diz BOMAG. Confirmar para o cadastro.
+
+## (e) Fase 3 – estoque, combustível e equipamentos
+| Item | Situação | O que preciso |
+|---|---|---|
+| Inventário físico inicial (CAP, brita 12, filler) | Saldo negativo: CAP −60,29 t, brita 12 −728,20 t, filler −64 sc | Contagem física numa data, para lançar como ajuste |
+| Capacidade do tanque de diesel | O nível do tanque usa o maior saldo já registrado (15.511 l) | Capacidade em litros |
+| Saldo mínimo do tanque | Provisório 1.000 l | Valor definido pelo Felipe |
+| Custo mensal: caldeira, comboio e caçambas | [a preencher] na aba CADASTROS | R$/mês ou R$/h |
+| Horímetros após 05/09/2026 | A aba CONTROLE_EQP parou em 05/09 | Retomar lançamento diário pelo app |
+| Compra de filler | Sem NF de entrada na planilha | NFs de cal/filler |
+| BPF 16/12/2026 | Consumo de 2.272,90 l lançado em 16/12 | Confirmar se a data está certa |
