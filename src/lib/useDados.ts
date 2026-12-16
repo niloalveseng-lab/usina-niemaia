@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fonte, type Colecoes, type NomeColecao } from "./fonte";
 import type { Saida } from "./tipos";
 
-export const useDados = () => useQuery({ queryKey: ["dados"], queryFn: () => fonte.carregar(), staleTime: 60_000 });
+export const useDados = (ativo = true) => useQuery({ queryKey: ["dados"], queryFn: () => fonte.carregar(), staleTime: 60_000, enabled: ativo });
 
 export function useGravarSaidas() {
   const qc = useQueryClient();

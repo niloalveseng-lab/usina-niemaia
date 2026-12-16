@@ -7,13 +7,15 @@ import { motion } from "framer-motion";
  * Sem marca de fabricante. Partes clicáveis levam ao indicador correspondente.
  */
 export type Peca = "silos" | "tambor" | "filtro" | "tanque" | "silo_cbuq";
+/** Texto que aparece desenhado na peça (entra no nome acessível) */
+const VISIVEL: Partial<Record<Peca, string>> = { filtro: "NIEMAIA", tanque: "CAP · BPF" };
 
 interface Props { info: Record<Peca, { titulo: string; valor: string }>; onSelecionar(p: Peca): void }
 
 export default function UsinaSVG({ info, onSelecionar }: Props) {
   const [hover, setHover] = useState<Peca | null>(null);
   const peca = (id: Peca) => ({
-    role: "button", tabIndex: 0, "aria-label": `${info[id].titulo}: ${info[id].valor}`,
+    role: "button", tabIndex: 0, "aria-label": `${VISIVEL[id] ? `${VISIVEL[id]} – ` : ""}${info[id].titulo}: ${info[id].valor}`,
     onClick: () => onSelecionar(id),
     onKeyDown: (e: React.KeyboardEvent) => (e.key === "Enter" || e.key === " ") && onSelecionar(id),
     onMouseEnter: () => setHover(id), onMouseLeave: () => setHover(null), onFocus: () => setHover(id), onBlur: () => setHover(null),
@@ -59,7 +61,7 @@ export default function UsinaSVG({ info, onSelecionar }: Props) {
           <rect x="40" y="70" width="210" height="140" rx="6" fill="url(#corpo)" stroke="#454b53" />
           {Array.from({ length: 7 }, (_, i) => <rect key={i} x={48 + i * 29} y="52" width="22" height="20" rx="3" fill="#31363c" stroke="#454b53" />)}
           <rect x="40" y="118" width="210" height="16" fill="#f95414" />
-          <text x="145" y="130" textAnchor="middle" fontSize="11" fontWeight="800" fill="#fff" letterSpacing="3">NIEMAIA</text>
+          <text aria-hidden="true" x="145" y="130" textAnchor="middle" fontSize="11" fontWeight="800" fill="#fff" letterSpacing="3">NIEMAIA</text>
           {Array.from({ length: 8 }, (_, i) => <line key={i} x1={56 + i * 25} y1="146" x2={56 + i * 25} y2="200" stroke="#454b53" />)}
           <polygon points="70,210 220,210 175,234 115,234" fill="#2b3036" stroke="#454b53" />
           <rect x="224" y="20" width="16" height="52" fill="#31363c" stroke="#454b53" />
@@ -100,7 +102,7 @@ export default function UsinaSVG({ info, onSelecionar }: Props) {
         <g {...peca("tanque")}>
           <rect x="600" y="252" width="160" height="44" rx="22" fill="url(#aco)" stroke="#2b3036" />
           <rect x="600" y="266" width="160" height="10" fill="#f95414" opacity=".85" />
-          <text x="680" y="291" textAnchor="middle" fontSize="10" fontWeight="800" fill="#1c1f23">CAP · BPF</text>
+          <text aria-hidden="true" x="680" y="291" textAnchor="middle" fontSize="10" fontWeight="800" fill="#1c1f23">CAP · BPF</text>
         </g>
 
         {/* elevador e silo de CBUQ + caminhão */}

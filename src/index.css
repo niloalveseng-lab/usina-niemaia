@@ -48,3 +48,16 @@ body { @apply bg-asfalto-950 text-asfalto-200 antialiased; font-feature-settings
   .print-only { display: block !important; }
 }
 .print-only { display: none; }
+
+/* Fase 5 – relatórios em A4 */
+@page { size: A4; margin: 10mm; }
+@media print {
+  html { color-scheme: light; }
+  main { padding: 0 !important; }
+  .min-h-dvh { padding-left: 0 !important; }
+  .folha-a4 { max-width: none !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+  .folha-a4 .overflow-x-auto { overflow: visible !important; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -5,6 +5,8 @@ import { Activity, Droplets, Fuel, Layers, Scale, Truck, Wallet, Waves } from "l
 import Kpi from "../components/Kpi";
 import Velocimetro from "../components/Velocimetro";
 import UsinaSVG, { type Peca } from "../components/UsinaSVG";
+import HeroVideo from "../components/HeroVideo";
+import { HERO_VIDEO } from "../lib/midia";
 import { CORES, LinhaTempo, ProducaoDiaria, ProducaoMensal, Rosca, TaxaCap } from "../components/graficos";
 import { daUsina, porCliente, porDia, porMes, receita, resumoDia, taxaCap } from "../lib/calculos";
 import { useFiltro } from "../lib/contexto";
@@ -71,6 +73,7 @@ export default function Painel({ dados }: { dados: Dados }) {
     <div className="space-y-6">
       {/* herói */}
       <section className="card textura relative overflow-hidden p-5 lg:p-7">
+        {HERO_VIDEO && <HeroVideo video={HERO_VIDEO} />}
         <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-laranja/10 blur-3xl" />
         <div className="relative grid gap-6 lg:grid-cols-[1fr_1.6fr] lg:items-center">
           <div>
@@ -116,7 +119,7 @@ export default function Painel({ dados }: { dados: Dados }) {
         <Kpi i={6} rotulo={`Receita ${mesBR(mes)}`} valor={k.rec.t_sem_preco > 0 && k.rec.receita_rs === 0 ? null : k.rec.receita_rs} unidade="R$" icone={<Wallet size={16} />}
           sub={k.rec.t_sem_preco > 0 ? <span className="text-sinal">{num(k.rec.t_sem_preco)} t sem preço cadastrado</span> : "preços vigentes"} />
         <Kpi i={7} rotulo="Saldo do tanque diesel" valor={dados.tanque.saldo_l} casas={0} unidade="l" icone={<Fuel size={16} />}
-          sub={<>entradas {num(dados.tanque.entradas_l, 0)} l · saídas {num(dados.tanque.saidas_l, 0)} l · <a className="text-laranja" href={`${import.meta.env.BASE_URL}combustivel`} onClick={(e) => { e.preventDefault(); nav("/combustivel"); }}>abrir</a></>} />
+          sub={<>entradas {num(dados.tanque.entradas_l, 0)} l · saídas {num(dados.tanque.saidas_l, 0)} l · <a className="text-laranja underline underline-offset-2" href={`${import.meta.env.BASE_URL}combustivel`} onClick={(e) => { e.preventDefault(); nav("/combustivel"); }}>abrir</a></>} />
       </section>
 
       <section className="grid gap-4 xl:grid-cols-3">

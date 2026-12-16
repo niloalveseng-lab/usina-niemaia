@@ -1,3 +1,4 @@
+import { textoFila } from "../lib/fila";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Plus } from "lucide-react";
@@ -107,7 +108,7 @@ function FormHorimetro({ dados, onFechar, onMsg }: { dados: Dados; onFechar(): v
   async function salvar() {
     const h: Horimetro = { data: v.data, equipamento: v.equipamento, inicial: v.inicial === "" ? null : +v.inicial,
       final: v.parado ? (v.inicial === "" ? null : +v.inicial) : +v.final, litros: v.litros ? +v.litros : null, parado: v.parado, motivo: v.parado ? v.motivo : null };
-    try { await gravar.mutateAsync([h]); onMsg({ tipo: "ok", texto: `Leitura de ${dataBR(v.data)} lançada.` }); onFechar(); }
+    try { const r = await gravar.mutateAsync([h]); onMsg(r.naFila ? { tipo: "alerta", texto: textoFila(r.naFila) } : { tipo: "ok", texto: `Leitura de ${dataBR(v.data)} lançada.` }); onFechar(); }
     catch (e) { onMsg({ tipo: "erro", texto: (e as Error).message }); }
   }
   return (

@@ -126,6 +126,24 @@ Edge Function `ler-nf` (mesma base da `ler-ficha`, código comum em `supabase/fu
 
 Banco (`20261216000500_fase4.sql`): `vw_custo_traco`, `vw_saldo_cap_cliente_nf`, `vw_previsto_produzido_mensal`, `vw_alertas`. `vw_custo_usina_mensal` ganhou rateio do 1º mês (`fator_mes`). O gatilho de entrada de estoque deixa o custo **nulo** quando a NF não tem valor, em vez de zero (zero puxava o custo médio para baixo). Banco e tela dão o mesmo custo mensal (teste `test_custo_mensal_bate_com_o_front`).
 
+## Fase 5 – Relatórios, PWA, login e preparo do deploy
+
+| Item | O que faz |
+|---|---|
+| Relatórios | Resumo diário (texto pronto para o WhatsApp), resumo mensal (padrão da aba RESUMO MENSAL), boletim por cliente para faturamento, CBUQ por obra NIEMAIA e custo mensal. Prévia em folha A4 com logo; **PDF** pela impressão do navegador ("Salvar como PDF"), **Excel** (.xlsx com aba Resumo, cabeçalho congelado e filtro) e **CSV** (; e vírgula decimal) |
+| PWA | Instalável (manifest + ícones). Service worker gerado no build (`pwa/`): tela e arquivos guardados no aparelho, dados do Supabase rede-primeiro com a última leitura para uso sem sinal. Ao sair, os dados guardados são apagados |
+| Fila offline | Sem sinal, lançamento de carga, abastecimento, horímetro etc. fica guardado no aparelho ("N na fila") e é enviado sozinho quando o sinal volta. Recusa do banco aparece como "recusado" |
+| Login | Com Supabase configurado, entrada por e-mail e senha (Supabase Auth) e "Esqueci a senha". Modo demonstração continua sem login |
+| Hero com vídeo | Vídeo em loop, sem som, atrás do painel, carregado só depois da página (respeita "reduzir movimento" e economia de dados). Desligado até chegar o vídeo real: `scripts/preparar_video.sh` + `VITE_HERO_VIDEO` |
+| Deploy | `docs/DEPLOY.md` (passo a passo), CI (`.github/workflows/ci.yml`), GitHub Pages manual (`deploy-pages.yml`), `vercel.json` com CSP e cabeçalhos, `npm run seguranca` (verificador de segredos) |
+| Testes | `npm test` (vitest), `pytest`, `npm run e2e` (Playwright: foto → conferir → aprovar → painel; relatórios; PWA sem sinal; celular) |
+
+```bash
+npm run build && npx vite preview --port 4173 &   # build de produção (o service worker só existe no build)
+npm run e2e                                        # CHROME=/caminho/do/chrome se não for /usr/bin/google-chrome
+npm run seguranca                                  # nenhum segredo no código nem no dist/
+```
+
 ## Próximas fases
-5. Hero com vídeo, ilustração da usina, relatórios PDF/Excel, PWA offline, deploy.
+5. Publicação (após autorização): ver `docs/DEPLOY.md`.
 6. Endpoint/exportações para o site de gestão de obras (`vw_cbuq_por_obra`, `vw_custo_usina_mensal`).

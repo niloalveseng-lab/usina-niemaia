@@ -9,7 +9,7 @@ export function Modal({ titulo, onFechar, children, largura = "max-w-xl", rodape
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={titulo}>
       <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
-        className={`card flex max-h-[95dvh] w-full ${largura} flex-col rounded-b-none sm:rounded-b-2xl`}>
+        className={`card flex max-h-[95dvh] w-full ${largura} flex-col rounded-b-none !bg-asfalto-900 sm:rounded-b-2xl`}>
         <div className="flex items-center justify-between border-b border-white/5 px-5 py-4">
           <h2 className="text-lg font-bold text-white">{titulo}</h2>
           <button className="btn-sec !px-3" onClick={onFechar} aria-label="Fechar"><X size={18} /></button>

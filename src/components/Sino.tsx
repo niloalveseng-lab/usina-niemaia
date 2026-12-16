@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { AlertOctagon, AlertTriangle, Bell, Info } from "lucide-react";
-import { alertas, type Severidade } from "../lib/gestao";
+import { alertas, type Alerta, type Severidade } from "../lib/gestao";
 import { dataBR } from "../lib/format";
 import type { Dados } from "../lib/tipos";
 
@@ -14,7 +14,9 @@ export default function Sino({ dados, dataRef }: { dados: Dados; dataRef: string
   const [aberto, setAberto] = useState(false);
   const [verInfo, setVerInfo] = useState(false);
   const nav = useNavigate();
-  const lista = useMemo(() => alertas(dados, dataRef), [dados, dataRef]);
+  // calcula depois da primeira pintura da tela, para não atrasar o painel
+  const [lista, setLista] = useState<Alerta[]>([]);
+  useEffect(() => { const t = setTimeout(() => setLista(alertas(dados, dataRef)), 150); return () => clearTimeout(t); }, [dados, dataRef]);
   const importantes = lista.filter((a) => a.severidade !== "info");
   const mostrados = verInfo ? lista : importantes;
   return (
@@ -22,13 +24,13 @@ export default function Sino({ dados, dataRef }: { dados: Dados; dataRef: string
       <button className="btn-sec relative !px-3" onClick={() => setAberto(!aberto)} aria-label={`Alertas: ${importantes.length}`} aria-expanded={aberto}>
         <Bell size={18} />
         {importantes.length > 0 && (
-          <motion.span key={importantes.length} initial={{ scale: 0.4 }} animate={{ scale: 1 }}
-            className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-laranja px-1 text-[10px] font-bold text-white">{importantes.length}</motion.span>
+          <m.span key={importantes.length} initial={{ scale: 0.4 }} animate={{ scale: 1 }}
+            className="absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#c2410c] px-1 text-[10px] font-bold text-white">{importantes.length}</m.span>
         )}
       </button>
       <AnimatePresence>
         {aberto && (
-          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+          <m.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
             className="card absolute right-0 top-12 z-40 max-h-[70vh] w-[min(92vw,420px)] overflow-y-auto p-2 shadow-2xl" role="dialog" aria-label="Alertas">
             <div className="flex items-center justify-between px-2 py-1.5">
               <b className="text-white">Alertas até {dataBR(dataRef)}</b>
@@ -44,7 +46,7 @@ export default function Sino({ dados, dataRef }: { dados: Dados; dataRef: string
                 </button>
               );
             })}
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>

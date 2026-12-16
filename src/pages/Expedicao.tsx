@@ -1,3 +1,4 @@
+import { textoFila } from "../lib/fila";
 import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Camera, FileText, Loader2, Plus, Printer, Sparkles } from "lucide-react";
@@ -21,7 +22,7 @@ export default function Expedicao({ dados }: { dados: Dados }) {
   const [ficha, setFicha] = useState<{ f: FichaLida; origem: "foto" | "pdf" } | null>(null);
   const [lendo, setLendo] = useState(false);
   const [form, setForm] = useState(false);
-  const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [msg, setMsg] = useState<{ tipo: "ok" | "erro" | "alerta"; texto: string } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const gravar = useGravarSaidas();
 
@@ -47,7 +48,7 @@ export default function Expedicao({ dados }: { dados: Dados }) {
       const r = await gravar.mutateAsync(linhas);
       setFicha(null); setForm(false);
       if (linhas[0]) setData(linhas[0].data);
-      setMsg({ tipo: "ok", texto: `${r.gravadas} carga(s) lançada(s).${r.repetidas.length ? ` Já lançadas antes (não duplicadas): ${r.repetidas.join(", ")}.` : ""}` });
+      setMsg(r.naFila ? { tipo: "alerta", texto: textoFila(r.naFila) } : { tipo: "ok", texto: `${r.gravadas} carga(s) lançada(s).${r.repetidas.length ? ` Já lançadas antes (não duplicadas): ${r.repetidas.join(", ")}.` : ""}` });
     } catch (e) { setMsg({ tipo: "erro", texto: (e as Error).message }); }
   }
 
@@ -83,7 +84,7 @@ export default function Expedicao({ dados }: { dados: Dados }) {
       <AnimatePresence>
         {msg && (
           <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            className={`no-print rounded-xl border px-4 py-3 text-sm ${msg.tipo === "ok" ? "border-ok/30 bg-ok/10 text-ok" : "border-erro/30 bg-erro/10 text-erro"}`}>
+            className={`no-print rounded-xl border px-4 py-3 text-sm ${msg.tipo === "ok" ? "border-ok/30 bg-ok/10 text-ok" : msg.tipo === "alerta" ? "border-sinal/30 bg-sinal/10 text-sinal" : "border-erro/30 bg-erro/10 text-erro"}`}>
             {msg.texto}
           </motion.div>
         )}

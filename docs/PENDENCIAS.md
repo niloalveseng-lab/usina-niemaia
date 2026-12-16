@@ -76,3 +76,13 @@ Também com #REF! na aba PREÇO: usinagem c/ CAP, usinagem s/ CAP, aplicação e
 | Preço e capacidade do filler | Sem NF; custo do filler fica fora do custo do traço | NF de compra e capacidade do silo |
 | Inventário físico | [a preencher] | Contagem física (ver item e) |
 
+## (g) Fase 5 – relatórios, PWA e deploy
+| Item | Situação | O que preciso |
+|---|---|---|
+| Autorização para publicar | Nada criado: sem repositório GitHub, sem projeto Supabase, sem hospedagem | OK para criar repo privado + projeto Supabase e escolher Vercel ou GitHub Pages (ver `docs/DEPLOY.md`) |
+| Vídeo real da usina | Hero pronto para vídeo, hoje só com a ilustração | 1 ou 2 vídeos de 10 a 20 s, horizontal, celular serve |
+| Obra de destino das saídas NIEMAIA | A planilha não tem RUAS / ALÇA / POLO: 4.917,94 t ficam como [a definir] no relatório por obra | De-para destino → obra, ou preencher a obra na ficha daqui em diante |
+| E-mails e perfis dos usuários | Login pronto; usuários são convidados pelo admin | Lista: nome, e-mail, perfil (admin_usina, apontador, leitura) e usina |
+| Lighthouse no celular | Acessibilidade 100, boas práticas 100, desempenho 70 a 75 (meta ≥ 90). O peso está no processamento inicial dos dados (TBT ≈ 0,5 s) | Próximo ajuste: carregar só o mês corrente no painel e o histórico sob demanda |
+| Preços out–dez e previsto nov/dez | Seguem pendentes (itens a e f) | Tabela de preços por cliente e vigência |
+

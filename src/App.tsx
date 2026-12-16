@@ -1,8 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
-import { Factory, Gauge, Truck, AlertTriangle, Loader2, Boxes, FileInput, Fuel, Cog, FlaskConical, Users, CalendarRange, Wallet } from "lucide-react";
+import { AnimatePresence, m } from "framer-motion";
+import { Factory, Gauge, Truck, AlertTriangle, Loader2, Boxes, FileInput, Fuel, Cog, FlaskConical, Users, CalendarRange, Wallet, ClipboardList, LogOut } from "lucide-react";
 import Sino from "./components/Sino";
+import Conexao from "./components/Conexao";
+import Login from "./components/Login";
+import { sair, useSessao } from "./lib/sessao";
 import { FiltroCtx } from "./lib/contexto";
 import { useDados } from "./lib/useDados";
 import { modoDemo } from "./lib/supabase";
@@ -17,6 +20,7 @@ const Traco = lazy(() => import("./pages/Traco"));
 const Clientes = lazy(() => import("./pages/Clientes"));
 const Planejamento = lazy(() => import("./pages/Planejamento"));
 const Financeiro = lazy(() => import("./pages/Financeiro"));
+const Relatorios = lazy(() => import("./pages/Relatorios"));
 
 const NAV = [
   { to: "/", rotulo: "Painel", icone: Gauge },
@@ -30,9 +34,17 @@ const NAV = [
   { to: "/clientes", rotulo: "Clientes", icone: Users },
   { to: "/planejamento", rotulo: "Planejamento", icone: CalendarRange },
   { to: "/financeiro", rotulo: "Financeiro", icone: Wallet },
+  { to: "/relatorios", rotulo: "Relatórios", icone: ClipboardList },
 ];
 
 export default function App() {
+  const sessao = useSessao();
+  if (sessao === undefined) return <div className="flex min-h-dvh items-center justify-center text-asfalto-400"><Loader2 className="animate-spin" /></div>;
+  if (!modoDemo && !sessao) return <Login />;
+  return <Aplicativo email={sessao?.user.email ?? null} />;
+}
+
+function Aplicativo({ email }: { email: string | null }) {
   const { data, isLoading, error } = useDados();
   const [usina, setUsina] = useState<number | "todas">(2);
   const [dataRef, setData] = useState<string>("");
@@ -65,14 +77,16 @@ export default function App() {
               <NavLink key={to} to={to} end={to === "/"}
                 className={({ isActive }) => `relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${isActive ? "text-white" : "text-asfalto-400 hover:text-white"}`}>
                 {({ isActive }) => (<>
-                  {isActive && <motion.span layoutId="nav-ativo" className="absolute inset-0 rounded-xl bg-white/[.06] ring-1 ring-laranja/40" />}
+                  {isActive && <m.span layoutId="nav-ativo" className="absolute inset-0 rounded-xl bg-white/[.06] ring-1 ring-laranja/40" />}
                   <I size={18} className={`relative ${isActive ? "text-laranja" : ""}`} /><span className="relative">{rotulo}</span>
                 </>)}
               </NavLink>
             ))}
           </nav>
           <div className="mt-auto p-5 text-[11px] text-asfalto-400">
-            Gestor: Eng. Felipe<br />NIEMAIA Construções Ltda
+            {email ? <><span className="block truncate" title={email}>{email}</span>
+              <button onClick={sair} className="mt-2 flex items-center gap-1.5 text-asfalto-400 hover:text-white"><LogOut size={13} /> Sair</button></>
+              : <>Gestor: Eng. Felipe<br />NIEMAIA Construções Ltda</>}
           </div>
         </aside>
 
@@ -91,7 +105,7 @@ export default function App() {
             </span>
           )}
           {modoDemo && <span className="ml-auto rounded-full border border-sinal/30 bg-sinal/10 px-2 py-1 text-[10px] font-semibold text-sinal sm:hidden">Demo</span>}
-          <div className={modoDemo ? "sm:ml-0" : "ml-auto"}>{data && dataRef && <Sino dados={data} dataRef={dataRef} />}</div>
+          <div className={`flex items-center gap-2 ${modoDemo ? "sm:ml-0" : "ml-auto"}`}><Conexao />{data && dataRef && <Sino dados={data} dataRef={dataRef} />}</div>
         </header>
 
         <main className="px-4 pb-28 pt-6 lg:px-8 lg:pb-10">
@@ -103,7 +117,7 @@ export default function App() {
           )}
           {data && dataRef && (
             <AnimatePresence mode="wait">
-              <motion.div key={loc.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }}>
+              <m.div key={loc.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }}>
                 <Suspense fallback={<div className="flex items-center gap-2 text-asfalto-400"><Loader2 className="animate-spin" size={18} /> Abrindo…</div>}>
                 <Routes location={loc}>
                   <Route path="/" element={<Painel dados={data} />} />
@@ -117,9 +131,10 @@ export default function App() {
                   <Route path="/clientes" element={<Clientes dados={data} />} />
                   <Route path="/planejamento" element={<Planejamento dados={data} />} />
                   <Route path="/financeiro" element={<Financeiro dados={data} />} />
+                  <Route path="/relatorios" element={<Relatorios dados={data} />} />
                 </Routes>
                 </Suspense>
-              </motion.div>
+              </m.div>
             </AnimatePresence>
           )}
         </main>
@@ -137,3 +152,4 @@ export default function App() {
     </FiltroCtx.Provider>
   );
 }
+

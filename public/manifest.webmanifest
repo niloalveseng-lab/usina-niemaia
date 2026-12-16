@@ -1,10 +1,22 @@
 {
   "name": "USINA NIEMAIA",
   "short_name": "Usina",
-  "start_url": "/",
+  "description": "Gestão das usinas de asfalto (CBUQ) da NIEMAIA",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#1C1F23",
   "theme_color": "#1C1F23",
   "lang": "pt-BR",
-  "icons": [{ "src": "/brand/niemaia-icon.png", "sizes": "512x512", "type": "image/png" }]
+  "icons": [
+    { "src": "brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "brand/niemaia-icon.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Lançar ficha de saída", "url": "./expedicao", "icons": [{ "src": "brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Relatórios", "url": "./relatorios", "icons": [{ "src": "brand/icon-192.png", "sizes": "192x192" }] }
+  ]
 }

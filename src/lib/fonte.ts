@@ -2,10 +2,11 @@
 import { supabase } from "./supabase";
 import type { Abastecimento, Dados, EntradaComb, FichaLida, Horimetro, LinhaLida, NFLida, Planejamento, Preco, Recebimento, Saida } from "./tipos";
 import { chaveNF } from "./estoque";
+import { comFila } from "./fila";
 
 const CHAVE_LOCAL = "usina-niemaia:demo:saidas";
 
-export interface ResultadoGravacao { gravadas: number; repetidas: string[] }
+export interface ResultadoGravacao { gravadas: number; repetidas: string[]; naFila?: number }
 
 /** Coleções da Fase 3 gravadas pelo app */
 export interface Colecoes { recebimentos: Recebimento; entradas_combustivel: EntradaComb; abastecimentos: Abastecimento; horimetros: Horimetro; planejamento: Planejamento; precos: Preco }
@@ -291,4 +292,4 @@ const remoto: Fonte = {
   },
 };
 
-export const fonte: Fonte = supabase ? remoto : demo;
+export const fonte: Fonte = supabase ? comFila(remoto) : demo;

@@ -51,9 +51,9 @@ export default function FormSaida({ dados, dataPadrao, onFechar, onSalvar, grava
   );
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={onFechar}>
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center" onClick={onFechar} role="dialog" aria-modal="true" aria-label="Nova carga">
       <motion.form initial={{ y: 40 }} animate={{ y: 0 }} onClick={(e) => e.stopPropagation()} onSubmit={enviar}
-        className="card max-h-[92dvh] w-full max-w-lg overflow-auto rounded-b-none p-5 sm:rounded-2xl" aria-label="Nova carga">
+        className="card max-h-[92dvh] w-full max-w-lg overflow-auto rounded-b-none !bg-asfalto-900 p-5 sm:rounded-2xl" aria-label="Nova carga">
         <div className="mb-4 flex items-center"><h2 className="text-lg font-extrabold text-white">Nova carga</h2>
           <button type="button" onClick={onFechar} className="btn-sec ml-auto px-2" aria-label="Fechar"><X size={16} /></button></div>
         <div className="grid grid-cols-2 gap-3">

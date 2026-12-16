@@ -1,3 +1,4 @@
+import { textoFila } from "../lib/fila";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Fuel, Plus } from "lucide-react";
@@ -170,7 +171,7 @@ function FormAbast({ dados, dataPadrao, bomba, onFechar, onMsg }: { dados: Dados
     const a: Abastecimento = { id: `novo-${Date.now()}`, data: v.data, hora: v.hora || null, equipamento: v.equipamento.toUpperCase(), placa: v.placa || null,
       responsavel: v.responsavel || null, horimetro: v.horimetro ? +v.horimetro : null, bomba_ini: v.ini ? +v.ini : null, bomba_fim: v.fim ? +v.fim : null,
       litros, locado: v.locado, obra: v.obra || null, origem: "manual" };
-    try { const r = await gravar.mutateAsync([a]); onMsg({ tipo: "ok", texto: r.gravadas ? `Abastecimento de ${num(litros, 0)} l lançado.` : "Abastecimento já lançado." }); onFechar(); }
+    try { const r = await gravar.mutateAsync([a]); onMsg(r.naFila ? { tipo: "alerta", texto: textoFila(r.naFila) } : { tipo: "ok", texto: r.gravadas ? `Abastecimento de ${num(litros, 0)} l lançado.` : "Abastecimento já lançado." }); onFechar(); }
     catch (e) { onMsg({ tipo: "erro", texto: (e as Error).message }); }
   }
   const s = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setV({ ...v, [k]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value });
@@ -206,7 +207,7 @@ function FormEntrada({ dataPadrao, onFechar, onMsg }: { dataPadrao: string; onFe
   const erros = [!v.fornecedor && "Informe o fornecedor", !/^\d+$/.test(v.nf) && "NF: só dígitos", !(+v.litros > 0) && "Litros deve ser maior que zero"].filter(Boolean) as string[];
   async function salvar() {
     const e: EntradaComb = { id: `novo-${Date.now()}`, data: v.data, fornecedor: v.fornecedor.toUpperCase(), nf: v.nf, litros: +v.litros, preco_l: v.preco ? +v.preco : null, origem: "manual" };
-    try { const r = await gravar.mutateAsync([e]); onMsg({ tipo: r.gravadas ? "ok" : "erro", texto: r.gravadas ? `Entrada de ${num(+v.litros, 0)} l lançada.` : `NF ${v.nf} já lançada para este fornecedor.` }); onFechar(); }
+    try { const r = await gravar.mutateAsync([e]); onMsg(r.naFila ? { tipo: "alerta", texto: textoFila(r.naFila) } : { tipo: r.gravadas ? "ok" : "erro", texto: r.gravadas ? `Entrada de ${num(+v.litros, 0)} l lançada.` : `NF ${v.nf} já lançada para este fornecedor.` }); onFechar(); }
     catch (er) { onMsg({ tipo: "erro", texto: (er as Error).message }); }
   }
   return (
