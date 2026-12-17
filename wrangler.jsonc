@@ -1,0 +1,9 @@
+// Cloudflare Workers (somente arquivos estáticos do app; nenhum código roda no servidor)
+{
+  "name": "usina-niemaia",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
