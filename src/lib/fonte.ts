@@ -106,6 +106,18 @@ async function usinaId(): Promise<string> {
   return data.id as string;
 }
 
+// O Supabase devolve no máximo 1.000 linhas por consulta (max-rows): busca em páginas até acabar.
+const PAGINA = 1000;
+async function paginado<T>(fazer: (de: number, ate: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
+  const todos: T[] = [];
+  for (let de = 0; ; de += PAGINA) {
+    const { data, error } = await fazer(de, de + PAGINA - 1);
+    if (error) return { data: null, error };
+    todos.push(...(data ?? []));
+    if (!data || data.length < PAGINA) return { data: todos, error: null };
+  }
+}
+
 const remoto: Fonte = {
   async carregar() {
     const sb = supabase!;
@@ -113,7 +125,7 @@ const remoto: Fonte = {
       sb.from("clientes").select("codigo, nome:razao_social, e_niemaia"),
       sb.from("veiculos").select("placa, motorista, empresa"),
       sb.from("precos_cliente").select("preco_t, inicio:vigencia_inicio, fim:vigencia_fim, clientes(codigo)").not("preco_t", "is", null),
-      sb.from("saidas_cbuq").select("id, data, numero_nota, placa, motorista, hora_inicial, hora_final, peso_t, destino, obra_destino, observacao, origem, status, clientes(codigo), usinas(codigo)").order("data").range(0, 99999),
+      paginado((de, ate) => sb.from("saidas_cbuq").select("id, data, numero_nota, placa, motorista, hora_inicial, hora_final, peso_t, destino, obra_destino, observacao, origem, status, clientes(codigo), usinas(codigo)").order("data").order("id").range(de, ate)),
       sb.from("vw_insumos_diario").select("data, usinado_t, espurgo_t, consumo_cap_t, consumo_bpf_l"),
       sb.from("vw_saldo_tanque").select("entradas_l, saidas_l, saldo_l").limit(1),
       sb.from("tracos").select("nome, teor_cap_pct, bpf_l_t").order("vigencia_inicio", { ascending: false }).limit(1),
@@ -122,10 +134,10 @@ const remoto: Fonte = {
     const [mat, eqp, rec, ent, ab, hor] = await Promise.all([
       sb.from("materiais").select("codigo, nome, unidade, grupo"),
       sb.from("equipamentos").select("codigo, descricao, proprio, custo_mensal"),
-      sb.from("recebimentos").select("id, data, nf, fornecedor, cnpj:cnpj_fornecedor, quantidade, preco_unitario, valor_produto, frete_total, transportador, placa, tomador, centro_custo, observacao, origem, materiais(codigo), clientes(codigo)").order("data").range(0, 99999),
+      paginado((de, ate) => sb.from("recebimentos").select("id, data, nf, fornecedor, cnpj:cnpj_fornecedor, quantidade, preco_unitario, valor_produto, frete_total, transportador, placa, tomador, centro_custo, observacao, origem, materiais(codigo), clientes(codigo)").order("data").order("id").range(de, ate)),
       sb.from("entradas_combustivel").select("id, data, fornecedor, nf, litros, preco_l, origem").order("data"),
-      sb.from("abastecimentos").select("id, data, hora, equipamento:equipamento_texto, placa, responsavel, horimetro:horimetro_hodometro, bomba_ini:leitura_bomba_inicial, bomba_fim:leitura_bomba_final, litros, locado, obra:destino_obra, origem").order("data").range(0, 99999),
-      sb.from("horimetros").select("data, inicial, final, litros:litros_abastecidos, parado:dia_parado, motivo:motivo_parada, equipamentos(codigo)").order("data").range(0, 99999),
+      paginado((de, ate) => sb.from("abastecimentos").select("id, data, hora, equipamento:equipamento_texto, placa, responsavel, horimetro:horimetro_hodometro, bomba_ini:leitura_bomba_inicial, bomba_fim:leitura_bomba_final, litros, locado, obra:destino_obra, origem").order("data").order("id").range(de, ate)),
+      paginado((de, ate) => sb.from("horimetros").select("data, inicial, final, litros:litros_abastecidos, parado:dia_parado, motivo:motivo_parada, equipamentos(codigo)").order("data").order("id").range(de, ate)),
     ]);
     for (const r of [mat, eqp, rec, ent, ab, hor]) if (r.error) throw new Error(r.error.message);
     const [tc, tx, pm, cc, pl, cf, cfgR] = await Promise.all([
