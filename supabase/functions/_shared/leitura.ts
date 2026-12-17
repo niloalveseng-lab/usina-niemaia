@@ -44,7 +44,7 @@ export async function prepararLeitura(req: Request): Promise<Contexto | Response
   // cliente com o JWT do usuário → RLS vale para storage e tabelas
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
     global: { headers: { Authorization: auth } },
-    db: { schema: Deno.env.get("USINA_SCHEMA") ?? "public" }, // "usina" quando o projeto é compartilhado
+    db: { schema: Deno.env.get("USINA_SCHEMA") ?? "usina" }, // projeto só da usina: secret USINA_SCHEMA=public
   }) as unknown as SupabaseClient;
   const { data: u } = await sb.auth.getUser();
   if (!u?.user) return resp(401, { erro: "Sessão inválida" });
