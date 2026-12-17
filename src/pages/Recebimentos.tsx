@@ -1,3 +1,4 @@
+import SoPara from "../components/SoPara";
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -9,7 +10,7 @@ import { useFiltro } from "../lib/contexto";
 import { custoEntrada, porFornecedor } from "../lib/estoque";
 import { fonte } from "../lib/fonte";
 import { brl, dataBR, mesBR, num } from "../lib/format";
-import { modoDemo } from "../lib/supabase";
+import { modoDemo, leituraIA } from "../lib/supabase";
 import type { Dados, NFLida, Recebimento } from "../lib/tipos";
 import { useGravar } from "../lib/useDados";
 
@@ -68,12 +69,12 @@ export default function Recebimentos({ dados }: { dados: Dados }) {
         <select className="campo !w-auto" value={mes} onChange={(e) => setMes(e.target.value)} aria-label="Mês">
           {meses.map((m) => <option key={m} value={m}>{mesBR(m)}</option>)}
         </select>
-        <button className="btn-sec" onClick={() => setConf({ nf: null })}><Plus size={16} /> Lançar NF</button>
+        <SoPara acao="recebimento"><button className="btn-primario" onClick={() => setConf({ nf: null })}><Plus size={16} /> Lançar NF</button></SoPara>
       </Titulo>
 
-      <Envio titulo="Enviar NF (PDF ou foto)" textoLendo="Lendo a NF…" lendo={lendo} onArquivo={ler}
+      {leituraIA && <SoPara acao="recebimento"><Envio titulo="Enviar NF (PDF ou foto)" textoLendo="Lendo a NF…" lendo={lendo} onArquivo={ler}
         descricao="DANFE em PDF, foto da nota ou do ticket. A IA lê fornecedor, itens, quantidades, preço e frete; você confere e aprova."
-        demo={modoDemo ? "Demonstração: abre a conferência para lançar à mão (leitura automática exige Supabase)." : undefined} />
+        demo={modoDemo ? "Demonstração: abre a conferência para lançar à mão (leitura automática exige Supabase)." : undefined} /></SoPara>}
       <Mensagem msg={msg} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

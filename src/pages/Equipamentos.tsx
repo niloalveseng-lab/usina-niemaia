@@ -1,3 +1,4 @@
+import SoPara from "../components/SoPara";
 import { textoFila } from "../lib/fila";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -32,7 +33,7 @@ export default function Equipamentos({ dados }: { dados: Dados }) {
         <select className="campo !w-auto" value={mes} onChange={(e) => setMes(e.target.value)} aria-label="Período">
           <option value="">Todo o período</option>{meses.map((m) => <option key={m} value={m}>{mesBR(m)}</option>)}
         </select>
-        <button className="btn-primario" onClick={() => setForm(true)}><Plus size={16} /> Leitura do dia</button>
+        <SoPara acao="horimetro"><button className="btn-primario" onClick={() => setForm(true)}><Plus size={16} /> Leitura do dia</button></SoPara>
       </Titulo>
       <Mensagem msg={msg} />
       {ultima && ultima < (dados.saidas.map((s) => s.data).sort().at(-1) ?? "") && (

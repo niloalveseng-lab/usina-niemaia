@@ -193,7 +193,7 @@ const remoto: Fonte = {
     const { data: ja } = await sb.from("saidas_cbuq").select("numero_nota").eq("usina_id", uid).in("numero_nota", notas);
     const repetidas = new Set((ja ?? []).map((x) => x.numero_nota));
     const novas = linhas.filter((l) => !repetidas.has(l.numero_nota)).map((l) => ({
-      usina_id: uid, data: l.data, numero_nota: l.numero_nota, placa: l.placa, hora_inicial: l.hora_inicial, hora_final: l.hora_final,
+      usina_id: uid, data: l.data, numero_nota: l.numero_nota, placa: l.placa, motorista: l.motorista ?? null, hora_inicial: l.hora_inicial, hora_final: l.hora_final,
       peso_t: l.peso_t, cliente_id: idCli.get(l.cliente_codigo ?? "") ?? null, destino: l.destino, obra_destino: l.obra_destino,
       observacao: l.observacao ?? null, origem: l.origem, status: l.status,
     }));

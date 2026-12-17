@@ -209,3 +209,29 @@ def test_instalacao_isolada_nao_mexe_no_public(pg):
     assert pg.val("select count(*) from pg_type where typnamespace = 'public'::regnamespace and typtype = 'e'", transformar=False) == "0"
     assert pg.val("select count(*) from pg_proc where pronamespace = 'public'::regnamespace", transformar=False) == "1"  # só handle_new_user
     assert float(pg.val("select sum(peso_t) from usina.saidas_cbuq where numero_nota not like 'FICHA%'", transformar=False) or 0) > 25000
+
+
+def test_vincular_usuario_pelo_app(pg, usuarios):
+    f = "select public.vincular_usuario('{e}', '{p}', {u}, 'Pessoa')"
+    # apontador não libera acesso
+    r = pg.como(usuarios["apont2"], f.format(e="semvinculo@teste.local", p="leitura", u=U2), check=False)
+    assert r.returncode != 0 and "administrador" in r.stderr
+    # admin de uma usina não dá acesso a todas
+    r = pg.como(usuarios["admin2"], f.format(e="semvinculo@teste.local", p="leitura", u="null"), check=False)
+    assert r.returncode != 0
+    # e-mail sem login
+    r = pg.como(usuarios["admin2"], f.format(e="ninguem@teste.local", p="leitura", u=U2), check=False)
+    assert r.returncode != 0 and "USUARIO_SEM_LOGIN" in r.stderr
+    # admin libera; repetir troca o perfil em vez de duplicar
+    pg.como(usuarios["admin2"], f.format(e="SemVinculo@teste.local", p="leitura", u=U2))
+    pg.como(usuarios["admin2"], f.format(e="semvinculo@teste.local", p="financeiro", u=U2))
+    assert pg.val(f"select string_agg(perfil::text, ',') from public.usuarios_usina where user_id = '{usuarios['semvinculo']}'") == "financeiro"
+    assert int(pg.como(usuarios["semvinculo"], "select count(*) from public.precos_cliente").stdout.strip()) > 0
+    pg.run(f"delete from public.usuarios_usina where user_id = '{usuarios['semvinculo']}'")
+
+
+def test_apontador_cadastra_placa(pg, usuarios):
+    assert pg.como(usuarios["apont2"], "insert into public.veiculos (placa, motorista) values ('TST-1A23', 'X')").returncode == 0
+    r = pg.como(usuarios["lab2"], "insert into public.veiculos (placa) values ('TST-1A24')", check=False)
+    assert r.returncode != 0
+    pg.run("delete from public.veiculos where placa like 'TST-%'")

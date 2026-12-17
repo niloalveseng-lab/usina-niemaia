@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence, m } from "framer-motion";
-import { Factory, Gauge, Truck, AlertTriangle, Loader2, Boxes, FileInput, Fuel, Cog, FlaskConical, Users, CalendarRange, Wallet, ClipboardList, LogOut } from "lucide-react";
+import { Factory, Gauge, Truck, AlertTriangle, Loader2, Boxes, FileInput, Fuel, Cog, FlaskConical, Users, CalendarRange, Wallet, ClipboardList, LogOut, Settings, UserCog, ShieldOff } from "lucide-react";
+import { useAcesso, NOME_PERFIL, type Acao } from "./lib/acesso";
 import Sino from "./components/Sino";
 import Conexao from "./components/Conexao";
 import Login from "./components/Login";
@@ -21,8 +22,10 @@ const Clientes = lazy(() => import("./pages/Clientes"));
 const Planejamento = lazy(() => import("./pages/Planejamento"));
 const Financeiro = lazy(() => import("./pages/Financeiro"));
 const Relatorios = lazy(() => import("./pages/Relatorios"));
+const Configuracoes = lazy(() => import("./pages/Configuracoes"));
+const Usuarios = lazy(() => import("./pages/Usuarios"));
 
-const NAV = [
+const NAV: { to: string; rotulo: string; icone: typeof Gauge; acao?: Acao }[] = [
   { to: "/", rotulo: "Painel", icone: Gauge },
   { to: "/expedicao", rotulo: "Expedição", icone: Truck },
   { to: "/producao", rotulo: "Produção", icone: Factory },
@@ -31,21 +34,42 @@ const NAV = [
   { to: "/combustivel", rotulo: "Combustível", icone: Fuel },
   { to: "/equipamentos", rotulo: "Equipamentos", icone: Cog },
   { to: "/traco", rotulo: "Traço", icone: FlaskConical },
-  { to: "/clientes", rotulo: "Clientes", icone: Users },
+  { to: "/clientes", rotulo: "Clientes", icone: Users, acao: "financeiro" },
   { to: "/planejamento", rotulo: "Planejamento", icone: CalendarRange },
-  { to: "/financeiro", rotulo: "Financeiro", icone: Wallet },
+  { to: "/financeiro", rotulo: "Financeiro", icone: Wallet, acao: "financeiro" },
   { to: "/relatorios", rotulo: "Relatórios", icone: ClipboardList },
+  { to: "/configuracoes", rotulo: "Configurações", icone: Settings, acao: "admin" },
+  { to: "/usuarios", rotulo: "Usuários", icone: UserCog, acao: "admin" },
 ];
 
 export default function App() {
   const sessao = useSessao();
   if (sessao === undefined) return <div className="flex min-h-dvh items-center justify-center text-asfalto-400"><Loader2 className="animate-spin" /></div>;
   if (!modoDemo && !sessao) return <Login />;
-  return <Aplicativo email={sessao?.user.email ?? null} />;
+  return <ComAcesso email={sessao?.user.email ?? null} />;
+}
+
+/** Login sem vínculo com a usina (ex.: só usa o site das obras) não vê dados */
+function ComAcesso({ email }: { email: string | null }) {
+  const acesso = useAcesso();
+  if (acesso.isLoading) return <div className="flex min-h-dvh items-center justify-center text-asfalto-400"><Loader2 className="animate-spin" /></div>;
+  if (!modoDemo && !acesso.data?.perfis.length) return (
+    <div className="flex min-h-dvh items-center justify-center p-6">
+      <div className="card max-w-md space-y-3 p-6 text-center">
+        <ShieldOff className="mx-auto text-sinal" size={36} />
+        <h1 className="text-lg font-extrabold text-white">Sem acesso à usina</h1>
+        <p className="text-sm text-asfalto-300">O login {email} está certo, mas ainda não foi liberado no app da usina. Peça ao administrador para liberar em Usuários.</p>
+        <button onClick={sair} className="btn-sec mx-auto"><LogOut size={14} /> Sair</button>
+      </div>
+    </div>
+  );
+  return <Aplicativo email={email} />;
 }
 
 function Aplicativo({ email }: { email: string | null }) {
   const { data, isLoading, error } = useDados();
+  const { data: acesso } = useAcesso();
+  const nav = NAV.filter((n) => !n.acao || acesso?.pode(n.acao));
   const [usina, setUsina] = useState<number | "todas">(2);
   const [dataRef, setData] = useState<string>("");
   const loc = useLocation();
@@ -73,7 +97,7 @@ function Aplicativo({ email }: { email: string | null }) {
             </div>
           </div>
           <nav className="mt-2 flex flex-col gap-1 px-3">
-            {NAV.map(({ to, rotulo, icone: I }) => (
+            {nav.map(({ to, rotulo, icone: I }) => (
               <NavLink key={to} to={to} end={to === "/"}
                 className={({ isActive }) => `relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${isActive ? "text-white" : "text-asfalto-400 hover:text-white"}`}>
                 {({ isActive }) => (<>
@@ -85,6 +109,7 @@ function Aplicativo({ email }: { email: string | null }) {
           </nav>
           <div className="mt-auto p-5 text-[11px] text-asfalto-400">
             {email ? <><span className="block truncate" title={email}>{email}</span>
+              {acesso && <span className="block text-laranja">{acesso.perfis.map((p) => NOME_PERFIL[p]).join(" · ")}</span>}
               <button onClick={sair} className="mt-2 flex items-center gap-1.5 text-asfalto-400 hover:text-white"><LogOut size={13} /> Sair</button></>
               : <>Gestor: Eng. Felipe<br />NIEMAIA Construções Ltda</>}
           </div>
@@ -132,6 +157,8 @@ function Aplicativo({ email }: { email: string | null }) {
                   <Route path="/planejamento" element={<Planejamento dados={data} />} />
                   <Route path="/financeiro" element={<Financeiro dados={data} />} />
                   <Route path="/relatorios" element={<Relatorios dados={data} />} />
+                  {acesso?.pode("admin") && <Route path="/configuracoes" element={<Configuracoes />} />}
+                  {acesso?.pode("admin") && <Route path="/usuarios" element={<Usuarios />} />}
                 </Routes>
                 </Suspense>
               </m.div>
@@ -141,7 +168,7 @@ function Aplicativo({ email }: { email: string | null }) {
 
         {/* navegação inferior (celular do apontador) */}
         <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex overflow-x-auto border-t border-white/10 bg-asfalto-900/95 backdrop-blur lg:hidden">
-          {NAV.map(({ to, rotulo, icone: I }) => (
+          {nav.map(({ to, rotulo, icone: I }) => (
             <NavLink key={to} to={to} end={to === "/"}
               className={({ isActive }) => `flex min-w-[76px] flex-1 flex-col items-center gap-1 py-3 text-[11px] font-semibold ${isActive ? "text-laranja" : "text-asfalto-400"}`}>
               <I size={22} />{rotulo}

@@ -1,3 +1,4 @@
+import SoPara from "../components/SoPara";
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -31,7 +32,7 @@ export default function Clientes({ dados }: { dados: Dados }) {
   return (
     <div className="space-y-5">
       <Titulo sobre="Clientes e contratos" titulo="Preços, fornecimento e conta de CAP">
-        <button className="btn-primario" onClick={() => setForm({ cliente_codigo: "#02", inicio: `${data.slice(0, 7)}-01`, fim: null, preco_t: 0 })}><Plus size={16} /> Preço / vigência</button>
+        <SoPara acao="precos"><button className="btn-primario" onClick={() => setForm({ cliente_codigo: "#02", inicio: `${data.slice(0, 7)}-01`, fim: null, preco_t: 0 })}><Plus size={16} /> Preço / vigência</button></SoPara>
       </Titulo>
       <Mensagem msg={msg} />
 

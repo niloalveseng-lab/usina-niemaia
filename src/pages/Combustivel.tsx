@@ -1,3 +1,4 @@
+import SoPara from "../components/SoPara";
 import { textoFila } from "../lib/fila";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -57,8 +58,8 @@ export default function Combustivel({ dados }: { dados: Dados }) {
   return (
     <div className="space-y-5">
       <Titulo sobre="Combustível · tanque da usina" titulo={`Diesel até ${dataBR(data)}`}>
-        <button className="btn-sec" onClick={() => setForm("entrada")}><Plus size={16} /> Entrada (NF)</button>
-        <button className="btn-primario" onClick={() => setForm("abast")}><Fuel size={16} /> Abastecimento</button>
+        <SoPara acao="recebimento"><button className="btn-sec" onClick={() => setForm("entrada")}><Plus size={16} /> Entrada (NF)</button></SoPara>
+        <SoPara acao="combustivel"><button className="btn-primario" onClick={() => setForm("abast")}><Fuel size={16} /> Abastecimento</button></SoPara>
       </Titulo>
       <Mensagem msg={msg} />
 
@@ -157,18 +158,18 @@ export default function Combustivel({ dados }: { dados: Dados }) {
 
 function FormAbast({ dados, dataPadrao, bomba, onFechar, onMsg }: { dados: Dados; dataPadrao: string; bomba: number | null; onFechar(): void; onMsg(m: Msg): void }) {
   const gravar = useGravar("abastecimentos");
-  const equipamentos = [...new Set([...(dados.equipamentos ?? []).map((e) => e.descricao.toUpperCase()), ...(dados.abastecimentos ?? []).map((a) => a.equipamento)])].sort();
+  const equipamentos = [...(dados.equipamentos ?? [])].sort((a, b) => a.codigo.localeCompare(b.codigo));
   const obras = [...new Set((dados.abastecimentos ?? []).map((a) => a.obra).filter(Boolean))] as string[];
   const [v, setV] = useState({ data: dataPadrao, hora: "", equipamento: "", placa: "", horimetro: "", ini: bomba !== null ? String(bomba) : "", fim: "", litros: "", obra: obras[0] ?? "", locado: false, responsavel: "" });
   const litros = v.litros ? +v.litros : v.ini && v.fim ? +v.fim - +v.ini : 0;
   const erros = [
-    !v.equipamento && "Informe o equipamento",
+    !v.equipamento && "Escolha o equipamento (cadastre novos em Configurações → Equipamentos)",
     !(litros > 0) && "Litros deve ser maior que zero",
     v.ini && v.fim && +v.fim < +v.ini && "Bomba final menor que a inicial",
   ].filter(Boolean) as string[];
   const dif = v.ini && v.fim && v.litros ? +v.fim - +v.ini - +v.litros : 0;
   async function salvar() {
-    const a: Abastecimento = { id: `novo-${Date.now()}`, data: v.data, hora: v.hora || null, equipamento: v.equipamento.toUpperCase(), placa: v.placa || null,
+    const a: Abastecimento = { id: `novo-${Date.now()}`, data: v.data, hora: v.hora || null, equipamento: v.equipamento, placa: v.placa || null,
       responsavel: v.responsavel || null, horimetro: v.horimetro ? +v.horimetro : null, bomba_ini: v.ini ? +v.ini : null, bomba_fim: v.fim ? +v.fim : null,
       litros, locado: v.locado, obra: v.obra || null, origem: "manual" };
     try { const r = await gravar.mutateAsync([a]); onMsg(r.naFila ? { tipo: "alerta", texto: textoFila(r.naFila) } : { tipo: "ok", texto: r.gravadas ? `Abastecimento de ${num(litros, 0)} l lançado.` : "Abastecimento já lançado." }); onFechar(); }
@@ -181,8 +182,9 @@ function FormAbast({ dados, dataPadrao, bomba, onFechar, onMsg }: { dados: Dados
       <div className="grid grid-cols-2 gap-3">
         <Campo rotulo="Data"><input type="date" className="campo" value={v.data} onChange={s("data")} /></Campo>
         <Campo rotulo="Hora"><input type="time" className="campo" value={v.hora} onChange={s("hora")} /></Campo>
-        <Campo rotulo="Equipamento" className="col-span-2"><input className="campo" list="eqs" value={v.equipamento} onChange={s("equipamento")} /></Campo>
-        <datalist id="eqs">{equipamentos.map((e) => <option key={e} value={e} />)}</datalist>
+        <Campo rotulo="Equipamento" className="col-span-2"><select className="campo" value={v.equipamento} onChange={s("equipamento")}>
+          <option value="">Escolha…</option>{equipamentos.map((e) => <option key={e.codigo} value={e.codigo}>{e.codigo} – {e.descricao}</option>)}
+        </select></Campo>
         <Campo rotulo="Placa"><input className="campo" value={v.placa} onChange={(e) => setV({ ...v, placa: e.target.value.toUpperCase() })} /></Campo>
         <Campo rotulo="Horímetro / hodômetro"><input type="number" step="0.1" inputMode="decimal" className="campo" value={v.horimetro} onChange={s("horimetro")} /></Campo>
         <Campo rotulo="Bomba inicial"><input type="number" inputMode="decimal" className="campo" value={v.ini} onChange={s("ini")} /></Campo>

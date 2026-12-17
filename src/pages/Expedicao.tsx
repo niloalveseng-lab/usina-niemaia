@@ -1,3 +1,4 @@
+import SoPara from "../components/SoPara";
 import { textoFila } from "../lib/fila";
 import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -9,7 +10,7 @@ import { daUsina, porCliente, tempoCarga } from "../lib/calculos";
 import { useFiltro } from "../lib/contexto";
 import { fonte } from "../lib/fonte";
 import { dataBR, num } from "../lib/format";
-import { modoDemo } from "../lib/supabase";
+import { modoDemo, leituraIA } from "../lib/supabase";
 import { useGravarSaidas } from "../lib/useDados";
 import type { Dados, FichaLida, Saida } from "../lib/tipos";
 
@@ -61,12 +62,12 @@ export default function Expedicao({ dados }: { dados: Dados }) {
         </div>
         <div className="ml-auto flex flex-wrap gap-2">
           <button className="btn-sec" onClick={() => window.print()}><Printer size={16} /> Imprimir controle</button>
-          <button className="btn-sec" onClick={() => setForm(true)}><Plus size={16} /> Nova carga</button>
+          <SoPara acao="expedicao"><button className="btn-primario" onClick={() => setForm(true)}><Plus size={16} /> Nova carga</button></SoPara>
         </div>
       </div>
 
-      {/* envio de foto – botão grande */}
-      <motion.button whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }} onClick={() => inputRef.current?.click()} disabled={lendo}
+      {/* envio de foto – botão grande (só com a leitura por IA ligada) */}
+      {leituraIA && <SoPara acao="expedicao"><motion.button whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }} onClick={() => inputRef.current?.click()} disabled={lendo}
         onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) enviarArquivo(f); }}
         className="no-print card textura group flex w-full items-center gap-4 border-dashed border-laranja/40 p-5 text-left transition hover:border-laranja">
         <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-laranja text-white shadow-lg shadow-laranja/30">
@@ -77,7 +78,7 @@ export default function Expedicao({ dados }: { dados: Dados }) {
           <span className="text-sm text-asfalto-400">Foto do celular, JPG, PNG ou PDF. Arraste aqui ou toque. A IA lê as 20 linhas e você confere antes de aprovar.</span>
           {modoDemo && <span className="mt-1 flex items-center gap-1 text-xs text-sinal"><Sparkles size={12} /> Demonstração: usa a leitura da ficha de 16/12/2026.</span>}
         </span>
-      </motion.button>
+      </motion.button></SoPara>}
       <input ref={inputRef} type="file" accept="image/*,application/pdf" capture="environment" hidden
         onChange={(e) => { const f = e.target.files?.[0]; if (f) enviarArquivo(f); e.target.value = ""; }} />
 

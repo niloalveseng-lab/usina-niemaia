@@ -9,3 +9,6 @@ const schema = (import.meta.env.VITE_SUPABASE_SCHEMA as string | undefined) || "
 
 export const supabase: SupabaseClient | null = url && anon ? (createClient(url, anon, { db: { schema } }) as unknown as SupabaseClient) : null;
 export const modoDemo = !supabase;
+
+/** Leitura de ficha/NF por IA (Edge Functions + chave Anthropic). Desligada por padrão: só liga com VITE_LEITURA_IA=1 */
+export const leituraIA = modoDemo || import.meta.env.VITE_LEITURA_IA === "1";

@@ -7,6 +7,9 @@ import { minutos } from "../lib/calculos";
 import { RE_PLACA, normPlaca } from "../lib/validacao";
 import { OBRAS } from "./Conferencia";
 import type { Dados, Saida } from "../lib/tipos";
+import { salvar as salvarCadastro } from "../lib/cadastros";
+import { modoDemo } from "../lib/supabase";
+import { useQueryClient } from "@tanstack/react-query";
 
 const hora = z.string().regex(/^\d{2}:\d{2}$/, "HH:MM");
 const esquema = z.object({
@@ -19,6 +22,8 @@ const esquema = z.object({
   cliente_codigo: z.string().min(1, "Escolha o cliente"),
   destino: z.string().min(2, "Informe o destino"),
   obra_destino: z.string().optional(),
+  motorista: z.string().optional(),
+  empresa: z.string().optional(),
 }).refine((v) => (minutos(v.hora_final) ?? 0) > (minutos(v.hora_inicial) ?? 0), { path: ["hora_final"], message: "Fim deve ser depois do início" });
 
 type Entrada = z.input<typeof esquema>;
@@ -33,13 +38,25 @@ export default function FormSaida({ dados, dataPadrao, onFechar, onSalvar, grava
     resolver: zodResolver(esquema),
     defaultValues: { data: dataPadrao, numero_nota: ultima ? String(+ultima.numero_nota + 1) : "", cliente_codigo: "", destino: "" },
   });
+  const qc = useQueryClient();
   const niemaia = dados.clientes.find((c) => c.codigo === watch("cliente_codigo"))?.e_niemaia;
+  const placaDigitada = normPlaca(watch("placa") ?? "");
+  const placaNova = RE_PLACA.test(placaDigitada) && !dados.veiculos.some((x) => normPlaca(x.placa) === placaDigitada);
 
   const enviar = handleSubmit(async (v) => {
     if (dados.saidas.some((s) => s.numero_nota === v.numero_nota)) {
       setError("numero_nota", { message: "Nota já lançada" }); return;
     }
-    await onSalvar({ id: crypto.randomUUID(), ...v, obra_destino: niemaia ? v.obra_destino || null : null, origem: "manual", status: "aprovado" });
+    // placa nova: cadastra o veículo antes, para a carga ficar vinculada ao cadastro
+    if (placaNova && !modoDemo) {
+      if (!v.motorista?.trim()) { setError("motorista", { message: "Informe o motorista da placa nova" }); return; }
+      try {
+        await salvarCadastro("veiculos", { placa: v.placa, motorista: v.motorista.trim().toUpperCase(), empresa: v.empresa?.trim().toUpperCase() || null, tipo: "cacamba", proprio: false });
+        qc.invalidateQueries({ queryKey: ["cad"] });
+      } catch (e) { setError("placa", { message: (e as Error).message }); return; }
+    }
+    const { motorista: _m, empresa: _e, ...carga } = v;
+    await onSalvar({ id: crypto.randomUUID(), ...carga, motorista: _m || dados.veiculos.find((x) => normPlaca(x.placa) === v.placa)?.motorista || null, obra_destino: niemaia ? v.obra_destino || null : null, origem: "manual", status: "aprovado" } as Saida);
   });
 
   const campo = (nome: keyof Entrada, rotulo: string, p: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
@@ -63,6 +80,10 @@ export default function FormSaida({ dados, dataPadrao, onFechar, onSalvar, grava
           {campo("peso_t", "Peso (t)", { inputMode: "decimal" as const, step: "0.01", type: "number" })}
           {campo("hora_inicial", "Hora inicial", { type: "time" })}
           {campo("hora_final", "Hora final", { type: "time" })}
+          {placaNova && <div className="col-span-2 rounded-xl border border-sinal/30 bg-sinal/5 p-3">
+            <p className="mb-2 text-xs text-sinal">Placa {placaDigitada} não está cadastrada. Ela será cadastrada junto com a carga.</p>
+            <div className="grid grid-cols-2 gap-3">{campo("motorista", "Motorista")}{campo("empresa", "Empresa")}</div>
+          </div>}
           <label className="col-span-2 block"><span className="rotulo">Cliente</span>
             <select {...register("cliente_codigo")} className="campo mt-1 py-3 text-base">
               <option value="">Escolha…</option>{dados.clientes.map((c) => <option key={c.codigo} value={c.codigo}>{c.nome}</option>)}
