@@ -84,6 +84,8 @@ export default function Usuarios() {
 
   const linhas: Linha[] = (lista.data ?? []).map((l) => ({ ...l, usina_id: l.usina_id ?? "", ultimo: acessos.data?.get(String(l.user_id)) ?? null }));
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim());
+  const dominio = v.email.trim().toLowerCase().split("@")[1] ?? "";
+  const dominioSuspeito = /niemaia/.test(dominio) && dominio !== "construtoraniemaia.com.br";
 
   return (
     <div className="space-y-5">
@@ -106,6 +108,7 @@ export default function Usuarios() {
           <button className="btn-primario" disabled={!emailOk || enviando} onClick={liberar}>{enviando ? <Loader2 size={16} className="animate-spin" /> : <UserPlus size={16} />} Liberar acesso</button>
           <span className="text-xs text-asfalto-400">Quem já tem login no site das obras só é vinculado: a senha dessa pessoa não muda. O convite por e-mail grátis do Supabase tem limite de poucos envios por hora.</span>
         </div>
+        {dominioSuspeito && <Aviso>Confira o e-mail: o domínio da empresa é <b>construtoraniemaia.com.br</b> e foi digitado <b>{dominio}</b>.</Aviso>}
         <Mensagem msg={msg} />
       </div>
 
