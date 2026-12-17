@@ -15,14 +15,11 @@ const resp = (status: number, body: unknown) =>
 const PERFIS = ["admin_usina", "apontador", "laboratorio", "financeiro", "gestao_obras", "leitura"];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** 10 caracteres sem os ambíguos (0/O, 1/l/I), com maiúscula, minúscula e dígito */
-function senhaProvisoria(): string {
-  const grupos = ["ABCDEFGHJKMNPQRSTUVWXYZ", "abcdefghjkmnpqrstuvwxyz", "23456789"];
-  const todos = grupos.join("");
-  const r = crypto.getRandomValues(new Uint32Array(10));
-  const c = Array.from(r, (n, i) => (i < 3 ? grupos[i] : todos)[n % (i < 3 ? grupos[i] : todos).length]);
-  for (let i = c.length - 1; i > 0; i--) { const j = r[i] % (i + 1); [c[i], c[j]] = [c[j], c[i]]; }
-  return c.join("");
+/** Senha provisória padrão definida pela gestão: primeiro nome + 1234 (ex.: Felipe1234). Troca obrigatória no 1º acesso. */
+function senhaProvisoria(nome: string, email: string): string {
+  const base = (nome.trim().split(/\s+/)[0] || email.split(/[@.]/)[0]).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z]/g, "");
+  const primeiro = base ? base[0].toUpperCase() + base.slice(1).toLowerCase() : "Usina";
+  return `${primeiro}1234`;
 }
 
 Deno.serve(async (req) => {
@@ -56,7 +53,7 @@ Deno.serve(async (req) => {
   let senha: string | null = null;
   let jaExiste = false;
   if (corpo.modo === "senha") {
-    senha = senhaProvisoria();
+    senha = senhaProvisoria(corpo.nome ?? "", email);
     const cri = await servico.auth.admin.createUser({
       email, password: senha, email_confirm: true, user_metadata: { nome: corpo.nome ?? null, trocar_senha: true },
     });

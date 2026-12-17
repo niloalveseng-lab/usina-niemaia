@@ -101,7 +101,7 @@ export default function Usuarios() {
           <Campo rotulo="Usina"><select className="campo" value={v.usina} onChange={(e) => setV({ ...v, usina: e.target.value })}>{opUsinas.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}</select></Campo>
         </div>
         <div className="flex flex-wrap gap-4 text-sm text-asfalto-200" role="radiogroup" aria-label="Como a pessoa entra">
-          <label className="flex items-center gap-2"><input type="radio" checked={v.modo === "senha"} onChange={() => setV({ ...v, modo: "senha" })} /> Criar com senha provisória e gerar mensagem (recomendado)</label>
+          <label className="flex items-center gap-2"><input type="radio" checked={v.modo === "senha"} onChange={() => setV({ ...v, modo: "senha" })} /> Criar com senha provisória (primeiro nome + 1234) e gerar mensagem</label>
           <label className="flex items-center gap-2"><input type="radio" checked={v.modo === "convite"} onChange={() => setV({ ...v, modo: "convite" })} /> Enviar convite por e-mail</label>
         </div>
         <div className="flex flex-wrap items-center gap-3">
