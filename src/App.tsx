@@ -6,6 +6,7 @@ import { useAcesso, NOME_PERFIL, type Acao } from "./lib/acesso";
 import Sino from "./components/Sino";
 import Conexao from "./components/Conexao";
 import Login from "./components/Login";
+import TrocarSenha from "./components/TrocarSenha";
 import { sair, useSessao } from "./lib/sessao";
 import { FiltroCtx } from "./lib/contexto";
 import { useDados } from "./lib/useDados";
@@ -46,6 +47,7 @@ export default function App() {
   const sessao = useSessao();
   if (sessao === undefined) return <div className="flex min-h-dvh items-center justify-center text-asfalto-400"><Loader2 className="animate-spin" /></div>;
   if (!modoDemo && !sessao) return <Login />;
+  if (sessao?.user.user_metadata?.trocar_senha) return <TrocarSenha email={sessao.user.email ?? null} />;
   return <ComAcesso email={sessao?.user.email ?? null} />;
 }
 

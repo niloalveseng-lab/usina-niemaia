@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Minus, UserPlus, Loader2 } from "lucide-react";
+import { Check, Minus, UserPlus, Loader2, Copy, MessageCircle } from "lucide-react";
+import { Modal } from "../components/ui";
 import { Titulo, Aviso, Campo, thead } from "../components/ui";
 import TabelaEditavel from "../components/TabelaEditavel";
 import Mensagem, { type Msg } from "../components/Mensagem";
@@ -26,11 +27,29 @@ export default function Usuarios() {
     },
   });
   const opUsinas = [{ valor: "", rotulo: "Todas as usinas" }, ...(usinas.data ?? []).map((u) => ({ valor: String(u.id), rotulo: String(u.nome) }))];
-  const [v, setV] = useState({ email: "", nome: "", perfil: "apontador" as Perfil, usina: "" });
+  const [v, setV] = useState({ email: "", nome: "", perfil: "apontador" as Perfil, usina: "", modo: "senha" as "senha" | "convite" });
+  const [recado, setRecado] = useState<string | null>(null);
+  const [copiado, setCopiado] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
 
   if (modoDemo) return <div className="space-y-5"><Titulo sobre="Administração" titulo="Usuários e permissões" /><Aviso>Os usuários ficam no banco publicado. No modo demonstração esta tela fica desligada.</Aviso></div>;
+
+  function mensagem(email: string, senha: string | null) {
+    const usinaNome = opUsinas.find((o) => o.valor === v.usina)?.rotulo ?? "Todas as usinas";
+    const nome = v.nome.trim().split(" ")[0];
+    return [
+      `Olá${nome ? `, ${nome}` : ""}! Seu acesso ao app da *Usina NIEMAIA* está liberado.`,
+      "",
+      `🔗 Link: ${window.location.origin}`,
+      `📧 E-mail: ${email}`,
+      senha ? `🔑 Senha provisória: ${senha}` : "🔑 Senha: a mesma que você usa no site de gestão de obras da NIEMAIA",
+      `👤 Perfil: ${NOME_PERFIL[v.perfil]} (${usinaNome})`,
+      "",
+      senha ? "No primeiro acesso o app vai pedir para você criar uma senha nova. Não compartilhe sua senha." : "Se esqueceu a senha, use \"Esqueci a senha\" na tela de login.",
+      "Dica: no celular, abra o link e use \"Adicionar à tela inicial\" para usar como aplicativo.",
+    ].join("\n");
+  }
 
   async function liberar() {
     setEnviando(true); setMsg(null);
@@ -40,15 +59,25 @@ export default function Usuarios() {
       if (r.error && !/USUARIO_SEM_LOGIN/.test(r.error.message)) throw new Error(traduzir(r.error.message));
       if (r.error) { // não tem login ainda: envia convite por e-mail
         const c = await supabase!.functions.invoke("convidar-usuario", {
-          body: { email, nome: v.nome, perfil: v.perfil, usina_id: v.usina || null, redirect: window.location.origin },
+          body: { email, nome: v.nome, perfil: v.perfil, usina_id: v.usina || null, redirect: window.location.origin, modo: v.modo },
         });
-        const erro = (c.data as { erro?: string } | null)?.erro ?? c.error?.message;
+        const d = c.data as { erro?: string; senha?: string | null; ja_tinha_login?: boolean } | null;
+        const erro = d?.erro ?? c.error?.message;
         if (erro) throw new Error(erro);
-        setMsg({ tipo: "ok", texto: `Convite enviado para ${email}. A pessoa define a senha pelo link do e-mail e já entra como ${NOME_PERFIL[v.perfil]}.` });
+        if (v.modo === "senha" && d?.senha) {
+          setRecado(mensagem(email, d.senha));
+          setMsg({ tipo: "ok", texto: `Usuário ${email} criado com senha provisória. Envie a mensagem abaixo para a pessoa.` });
+        } else if (d?.ja_tinha_login) {
+          setRecado(mensagem(email, null));
+          setMsg({ tipo: "ok", texto: `${email} já tinha login e agora tem acesso como ${NOME_PERFIL[v.perfil]}.` });
+        } else {
+          setMsg({ tipo: "ok", texto: `Convite enviado para ${email}. A pessoa define a senha pelo link do e-mail e já entra como ${NOME_PERFIL[v.perfil]}.` });
+        }
       } else {
+        setRecado(mensagem(email, null));
         setMsg({ tipo: "ok", texto: `${email} já tinha login (o mesmo do site das obras) e agora tem acesso como ${NOME_PERFIL[v.perfil]}.` });
       }
-      setV({ email: "", nome: "", perfil: "apontador", usina: "" });
+      setV({ email: "", nome: "", perfil: "apontador", usina: "", modo: v.modo });
       qc.invalidateQueries({ queryKey: ["cad"] });
     } catch (e) { setMsg({ tipo: "erro", texto: (e as Error).message }); } finally { setEnviando(false); }
   }
@@ -69,12 +98,27 @@ export default function Usuarios() {
           <Campo rotulo="Perfil"><select className="campo" value={v.perfil} onChange={(e) => setV({ ...v, perfil: e.target.value as Perfil })}>{opPerfis.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}</select></Campo>
           <Campo rotulo="Usina"><select className="campo" value={v.usina} onChange={(e) => setV({ ...v, usina: e.target.value })}>{opUsinas.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}</select></Campo>
         </div>
+        <div className="flex flex-wrap gap-4 text-sm text-asfalto-200" role="radiogroup" aria-label="Como a pessoa entra">
+          <label className="flex items-center gap-2"><input type="radio" checked={v.modo === "senha"} onChange={() => setV({ ...v, modo: "senha" })} /> Criar com senha provisória e gerar mensagem (recomendado)</label>
+          <label className="flex items-center gap-2"><input type="radio" checked={v.modo === "convite"} onChange={() => setV({ ...v, modo: "convite" })} /> Enviar convite por e-mail</label>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <button className="btn-primario" disabled={!emailOk || enviando} onClick={liberar}>{enviando ? <Loader2 size={16} className="animate-spin" /> : <UserPlus size={16} />} Liberar acesso</button>
-          <span className="text-xs text-asfalto-400">Quem ainda não tem login recebe um convite por e-mail (o envio gratuito do Supabase tem limite de poucos e-mails por hora).</span>
+          <span className="text-xs text-asfalto-400">Quem já tem login no site das obras só é vinculado: a senha dessa pessoa não muda. O convite por e-mail grátis do Supabase tem limite de poucos envios por hora.</span>
         </div>
         <Mensagem msg={msg} />
       </div>
+
+      {recado && (
+        <Modal titulo="Mensagem para o novo usuário" onFechar={() => { setRecado(null); setCopiado(false); }}
+          rodape={<div className="flex flex-wrap justify-end gap-2">
+            <button className="btn-sec" onClick={async () => { await navigator.clipboard.writeText(recado); setCopiado(true); }}><Copy size={16} /> {copiado ? "Copiado" : "Copiar"}</button>
+            <a className="btn-primario" href={`https://wa.me/?text=${encodeURIComponent(recado)}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} /> Enviar no WhatsApp</a>
+          </div>}>
+          <textarea className="campo h-64 font-mono text-sm" readOnly value={recado} aria-label="Mensagem" onFocus={(e) => e.target.select()} />
+          <p className="mt-2 text-xs text-sinal">A senha provisória aparece só agora: ela não fica guardada no app. Se perder, crie o acesso de novo pelo Supabase ou use "Esqueci a senha".</p>
+        </Modal>
+      )}
 
       <div>
         <h2 className="mb-2 font-bold text-white">Quem tem acesso</h2>
