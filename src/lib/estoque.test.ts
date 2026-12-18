@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeAll } from "vitest";
 import { chaveNF, curvaSaldo, custoEntrada, difBomba, posicaoEstoque, resumoEquipamentos, tanque } from "./estoque";
 import type { Dados, InsumoDia, Recebimento } from "./tipos";
 
@@ -56,7 +56,9 @@ describe("fórmulas de estoque", () => {
 
 const demo = new URL("../../public/demo/dados.json", import.meta.url);
 describe.skipIf(!existsSync(demo))("estoque e tanque com os dados da planilha UAQ.002", () => {
-  const d = JSON.parse(readFileSync(demo, "utf-8")) as Dados;
+  // lido no beforeAll: o corpo do describe roda na coleta mesmo com skipIf, e no CI (sem a planilha) quebrava a suíte
+  let d = {} as Dados;
+  beforeAll(() => { d = JSON.parse(readFileSync(demo, "utf-8")) as Dados; });
   const ref: Record<string, [number, number, number]> = { // entradas, consumos, saldo (relatório de importação)
     BPF: [141000, 133334.486, 7665.514], BRITA12: [7958.419, 8686.623, -728.204], BRITA19: [3175, 2743.745, 431.255],
     CAP5070: [1127.852, 1188.146, -60.294], PO_PEDRA: [14284.659, 13910.51, 374.149], FILLER: [0, 64, -64],

@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeAll } from "vitest";
 import { alertas, contaCap, curvaPrevisto, custoTraco, diasUteis, financeiro, suprimentos, taxaCapReal } from "./gestao";
 import type { Dados } from "./tipos";
 
@@ -13,7 +13,9 @@ describe("planejamento", () => {
 
 const demo = new URL("../../public/demo/dados.json", import.meta.url);
 describe.skipIf(!existsSync(demo))("gestão com os dados da UAQ.002", () => {
-  const d = JSON.parse(readFileSync(demo, "utf-8")) as Dados;
+  // lido no beforeAll: o corpo do describe roda na coleta mesmo com skipIf, e no CI (sem a planilha) quebrava a suíte
+  let d = {} as Dados;
+  beforeAll(() => { d = JSON.parse(readFileSync(demo, "utf-8")) as Dados; });
   it("taxa média real de CAP = 4,66%", () => expect(taxaCapReal(d)!).toBeCloseTo(4.66, 2));
   it("conta de CAP da CSR: 647,91 t pelas NFs × 60,49 t pela conta corrente", () => {
     const csr = contaCap(d, 4.76).find((x) => x.cliente === "#02")!;

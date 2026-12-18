@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeAll } from "vitest";
 import { abasRelatorio, csv, nomeAba, xlsxBlob } from "./excel";
 import { boletimCliente, cbuqPorObra, custoMensal, fmt, resumoDiario, resumoMensal, textoWhatsApp, type Relatorio } from "./relatorios";
 import type { Dados, Saida } from "./tipos";
@@ -73,7 +73,9 @@ describe("exportação", () => {
 
 const demo = new URL("../../public/demo/dados.json", import.meta.url);
 describe.skipIf(!existsSync(demo))("relatórios com os dados da UAQ.002", () => {
-  const d = JSON.parse(readFileSync(demo, "utf-8")) as Dados;
+  // lido no beforeAll: o corpo do describe roda na coleta mesmo com skipIf, e no CI (sem a planilha) quebrava a suíte
+  let d = {} as Dados;
+  beforeAll(() => { d = JSON.parse(readFileSync(demo, "utf-8")) as Dados; });
   const tot = (r: Relatorio, i = 0) => r.tabelas[i].total!;
   it("resumo mensal de out/26 = 5.482,47 t", () => expect(tot(resumoMensal(d, "2026-10", 2))[2]).toBeCloseTo(5482.47, 2));
   it("custo mensal soma os meses do financeiro", () => {

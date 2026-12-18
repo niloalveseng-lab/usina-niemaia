@@ -16,7 +16,11 @@
   --color-erro: #ff5c5c;
 }
 
-html { color-scheme: dark; }
+html { color-scheme: dark; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Celular: nada pode ficar mais largo que a tela. Se ficar, o navegador alarga a página inteira,
+   a barra de abas sai do lugar e os toques caem em cima de tabelas ("trava"). */
+html, body { overflow-x: clip; max-width: 100%; }
+.grid > * { min-width: 0; }
 body { @apply bg-asfalto-950 text-asfalto-200 antialiased; font-feature-settings: "tnum" 1, "lnum" 1; }
 .num { font-variant-numeric: tabular-nums; }
 .card { @apply rounded-2xl border border-white/5 bg-asfalto-900/80 shadow-[0_1px_0_rgba(255,255,255,0.03)_inset]; }

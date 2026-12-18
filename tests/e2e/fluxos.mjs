@@ -2,7 +2,7 @@
 //   npm run build && npx vite preview --port 4173 &   (precisa de public/demo/dados.json: npm run demo:dados)
 //   npm run e2e                                         (CHROME=/caminho/do/chrome E2E_URL=http://localhost:4173)
 // Fluxos: painel → enviar foto da ficha → conferir → aprovar → ver no painel; relatórios (Excel/CSV);
-// PWA (abre sem sinal); celular do apontador.
+// PWA (abre sem sinal); celular do apontador; celular sem tela alargada; aba que não carrega.
 import assert from "node:assert/strict";
 import { statSync } from "node:fs";
 import { chromium } from "playwright-core";
@@ -108,7 +108,31 @@ await caso("celular do apontador: navegação inferior e nova carga", async () =
   await ctx.close();
 });
 
+await caso("celular: nenhuma aba alarga a tela e a barra de abas responde em todas", async () => {
+  const { ctx, p } = await contexto({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+  await p.goto(`${URL0}/`);
+  const abas = await p.locator("nav.fixed a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  for (const h of abas) {
+    await p.locator(`nav.fixed a[href="${h}"]`).click({ timeout: 5000 }); // falhava em Clientes: a tabela cobria a barra
+    await p.waitForURL(`**${h}`);
+    await p.waitForTimeout(400);
+    const larg = await p.evaluate(() => [innerWidth, document.documentElement.scrollWidth]);
+    assert.deepEqual(larg, [360, 360], `aba ${h} alargou a página para ${larg}`);
+  }
+  await ctx.close();
+});
+
+await caso("arquivo de aba que não chega mostra aviso em vez de tela branca", async () => {
+  const { ctx, p } = await contexto({ viewport: { width: 390, height: 844 }, isMobile: true, serviceWorkers: "block" });
+  await ctx.route(/assets\/Traco-.*\.js/, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html>" }));
+  await p.goto(`${URL0}/`);
+  await p.locator('nav.fixed a[href="/traco"]').click();
+  await p.getByText("Esta aba não carregou.").waitFor({ timeout: 10_000 });
+  assert.ok(await p.locator("nav.fixed a").count() > 5, "barra de abas sumiu");
+  await ctx.close();
+});
+
 await b.close();
-const relevantes = erros.filter((e) => !/net::ERR_INTERNET_DISCONNECTED|Failed to load resource/.test(e));
+const relevantes = erros.filter((e) => !/net::ERR_INTERNET_DISCONNECTED|Failed to load resource|Failed to load module script|dynamically imported module|Falha na tela/.test(e));
 console.log(resultados.join("\n"));
 if (relevantes.length) { console.log("Erros no navegador:\n" + relevantes.join("\n")); process.exitCode = 1; }

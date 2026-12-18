@@ -88,7 +88,7 @@ export default function Planejamento({ dados }: { dados: Dados }) {
             <h2 className="font-bold text-white">Previsto por cliente (t)</h2>
             <button className="btn-primario !py-1.5" disabled={!alterados.length || gravar.isPending} onClick={salvar}><Save size={15} /> Salvar</button>
           </div>
-          <table className="mt-3 w-full text-sm">
+          <div className="mt-3 overflow-x-auto"><table className="w-full text-sm">
             <thead className={thead}><tr><Th>Cliente</Th><Th>Previsto</Th><Th>Produzido</Th><Th>%</Th></tr></thead>
             <tbody>
               {dados.clientes.map((c) => {
@@ -105,7 +105,7 @@ export default function Planejamento({ dados }: { dados: Dados }) {
                 );
               })}
             </tbody>
-          </table>
+          </table></div>
         </div>
       </div>
 
