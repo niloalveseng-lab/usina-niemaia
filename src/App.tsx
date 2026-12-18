@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
-import { AnimatePresence, m } from "framer-motion";
-import { Factory, Gauge, Truck, AlertTriangle, Loader2, Boxes, FileInput, Fuel, Cog, FlaskConical, Users, CalendarRange, Wallet, ClipboardList, LogOut, Settings, UserCog, ShieldOff } from "lucide-react";
+import { m } from "framer-motion";
+import { Factory, Gauge, Truck, AlertTriangle, Loader2, Boxes, FileInput, Fuel, Cog, FlaskConical, Users, CalendarRange, Wallet, ClipboardList, LogOut, Settings, UserCog, ShieldOff, RefreshCw } from "lucide-react";
 import { useAcesso, NOME_PERFIL, type Acao } from "./lib/acesso";
 import Sino from "./components/Sino";
 import Conexao from "./components/Conexao";
+import Falha from "./components/Falha";
 import Login from "./components/Login";
 import TrocarSenha from "./components/TrocarSenha";
 import { sair, useSessao } from "./lib/sessao";
@@ -55,6 +56,17 @@ export default function App() {
 function ComAcesso({ email }: { email: string | null }) {
   const acesso = useAcesso();
   if (acesso.isLoading) return <div className="flex min-h-dvh items-center justify-center text-asfalto-400"><Loader2 className="animate-spin" /></div>;
+  // falha de rede ao ler o perfil não é "sem acesso": mostra o erro com "Tentar de novo"
+  if (!modoDemo && acesso.isError && !acesso.data) return (
+    <div className="flex min-h-dvh items-center justify-center p-6">
+      <div className="card max-w-md space-y-3 p-6 text-center">
+        <AlertTriangle className="mx-auto text-erro" size={36} />
+        <h1 className="text-lg font-extrabold text-white">Não foi possível conferir seu acesso</h1>
+        <p className="text-sm text-asfalto-300">{navigator.onLine ? "A conexão está lenta ou caiu." : "Sem sinal no momento."} {(acesso.error as Error).message}</p>
+        <button onClick={() => acesso.refetch()} disabled={acesso.isFetching} className="btn-primario mx-auto"><RefreshCw size={14} className={acesso.isFetching ? "animate-spin" : ""} /> Tentar de novo</button>
+      </div>
+    </div>
+  );
   if (!modoDemo && !acesso.data?.perfis.length) return (
     <div className="flex min-h-dvh items-center justify-center p-6">
       <div className="card max-w-md space-y-3 p-6 text-center">
@@ -69,12 +81,18 @@ function ComAcesso({ email }: { email: string | null }) {
 }
 
 function Aplicativo({ email }: { email: string | null }) {
-  const { data, isLoading, error } = useDados();
+  const { data, isLoading, error, refetch, isFetching } = useDados();
   const { data: acesso } = useAcesso();
   const nav = NAV.filter((n) => !n.acao || acesso?.pode(n.acao));
   const [usina, setUsina] = useState<number | "todas">(2);
   const [dataRef, setData] = useState<string>("");
   const loc = useLocation();
+  const barra = useRef<HTMLElement>(null);
+
+  // barra de abas do celular rola sozinha até a aba aberta (são 12+ abas; a ativa ficava escondida fora da tela)
+  useEffect(() => {
+    barra.current?.querySelector<HTMLElement>('a[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [loc.pathname]);
 
   // data de referência = último dia com saída aprovada
   useEffect(() => {
@@ -137,14 +155,21 @@ function Aplicativo({ email }: { email: string | null }) {
 
         <main className="px-4 pb-28 pt-6 lg:px-8 lg:pb-10">
           {isLoading && <div className="flex items-center gap-2 text-asfalto-400"><Loader2 className="animate-spin" size={18} /> Carregando dados…</div>}
-          {error && (
-            <div className="card flex items-start gap-3 border-erro/30 p-5 text-sm">
-              <AlertTriangle className="text-erro" /> <div><b className="text-white">Não foi possível carregar os dados.</b><br />{(error as Error).message}</div>
+          {error && !data && (
+            <div className="card flex items-start gap-3 border-erro/30 p-5 text-sm" role="alert">
+              <AlertTriangle className="shrink-0 text-erro" />
+              <div className="space-y-2">
+                <b className="block text-white">Não foi possível carregar os dados.</b>
+                <p>{navigator.onLine ? "A conexão está lenta ou caiu no meio do carregamento." : "Sem sinal no momento."} <span className="text-asfalto-400">{(error as Error).message}</span></p>
+                <button className="btn-sec !py-1.5" onClick={() => refetch()} disabled={isFetching}><RefreshCw size={14} className={isFetching ? "animate-spin" : ""} /> Tentar de novo</button>
+              </div>
             </div>
           )}
           {data && dataRef && (
-            <AnimatePresence mode="wait">
-              <m.div key={loc.pathname} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22 }}>
+            // Sem animação de saída: com AnimatePresence mode="wait" a aba nova só montava depois da antiga sair,
+            // e toques rápidos/aparelho lento podiam deixar a tela em branco.
+            <m.div key={loc.pathname} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
+              <Falha chave={loc.pathname}>
                 <Suspense fallback={<div className="flex items-center gap-2 text-asfalto-400"><Loader2 className="animate-spin" size={18} /> Abrindo…</div>}>
                 <Routes location={loc}>
                   <Route path="/" element={<Painel dados={data} />} />
@@ -163,13 +188,13 @@ function Aplicativo({ email }: { email: string | null }) {
                   {acesso?.pode("admin") && <Route path="/usuarios" element={<Usuarios />} />}
                 </Routes>
                 </Suspense>
-              </m.div>
-            </AnimatePresence>
+              </Falha>
+            </m.div>
           )}
         </main>
 
         {/* navegação inferior (celular do apontador) */}
-        <nav className="no-print fixed inset-x-0 bottom-0 z-30 flex overflow-x-auto border-t border-white/10 bg-asfalto-900/95 backdrop-blur lg:hidden">
+        <nav ref={barra} className="no-print fixed inset-x-0 bottom-0 z-30 flex overflow-x-auto overscroll-x-contain border-t border-white/10 bg-asfalto-900/95 backdrop-blur lg:hidden">
           {nav.map(({ to, rotulo, icone: I }) => (
             <NavLink key={to} to={to} end={to === "/"}
               className={({ isActive }) => `flex min-w-[76px] flex-1 flex-col items-center gap-1 py-3 text-[11px] font-semibold ${isActive ? "text-laranja" : "text-asfalto-400"}`}>

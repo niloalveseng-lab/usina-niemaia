@@ -39,11 +39,13 @@ export function useAcesso(ativo = true) {
     queryKey: ["acesso"], enabled: ativo, staleTime: 5 * 60_000,
     queryFn: async (): Promise<Acesso> => {
       if (!supabase) return montar([{ id: "demo", usina_id: null, perfil: "admin_usina", ativo: true }], null);
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return montar([], null);
-      const { data, error } = await supabase.from("usuarios_usina").select("id, usina_id, perfil, ativo").eq("user_id", u.user.id);
+      // getSession lê a sessão guardada no aparelho (getUser ia ao servidor: sem sinal virava "Sem acesso à usina")
+      const { data: s } = await supabase.auth.getSession();
+      const user = s.session?.user;
+      if (!user) return montar([], null);
+      const { data, error } = await supabase.from("usuarios_usina").select("id, usina_id, perfil, ativo").eq("user_id", user.id);
       if (error) throw new Error(error.message);
-      return montar((data ?? []) as Vinculo[], u.user.id);
+      return montar((data ?? []) as Vinculo[], user.id);
     },
   });
 }
